@@ -17,7 +17,7 @@ The [fixture notes](fixtures/README.md) identify the source layouts.
 
 ```sh
 set -e
-for name in distance_consensus secplus2_identity config_store; do
+for name in distance_consensus secplus2_identity secplus2_counter config_store; do
     g++ -std=c++17 -Wall -Wextra -Werror -fsanitize=address,undefined -I. "tests/test_$name.cpp" -o "/tmp/og-test-$name"
     "/tmp/og-test-$name"
 done

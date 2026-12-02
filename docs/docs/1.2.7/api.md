@@ -73,6 +73,7 @@ Some error replies include an `item` field naming the rejected parameter or expl
 |<code>panel_status</code>|Panel detection/emulation description (Security+ 1.0 only).|
 |<code>command_status</code>|Command progress/outcome description (Security+ 1.0 only).|
 |<code>recovery_status</code>|Communication recovery description (Security+ 2.0 only); not a transmission acknowledgement.|
+|<span class="hl"><code>secplus2_counter_fault</code></span>|Present with value 1 when Security+ 2.0 cannot safely issue rolling codes.|
 |<code>control_fault</code>|0 no latched fault; 1 uncertain actuation failure has inhibited controls (Security+ 2.0 only).|
 
 <br>These fields are present only on Security+-capable hardware with the corresponding protocol selected. Expired door status uses <code>door=5</code>; light, lock and obstruction retain their last-known Boolean values for compatibility. Check the validity fields before treating them as current. Diagnostic text is not a stable enumeration.
@@ -384,6 +385,9 @@ Use `http://devip/db?verbose=1`. This remains keyless in AP and station modes. C
 | `reset_reason`, `reset_reason_code` | SDK reset description/code |
 | `time_valid` | Whether the local clock has synchronized |
 | `secplus2_client_id`, `secplus2_identity_ready` | Stored protocol identity and readiness (when Sec+ 2.0 selected) |
+| <span class="hl"><code>secplus2_counter_next</code>, <code>secplus2_counter_limit</code></span> | Next rolling code and exclusive upper bound reserved in flash. Only present in Security+ 2.0 mode. |
+| <span class="hl"><code>secplus2_counter_writes</code>, <code>secplus2_counter_fault</code></span> | Verified reservation-record writes this boot, and a fault flag (1 means the controller cannot safely issue new codes). |
+| `secplus2_query_failures` | Local query encoding or write failures. A query written successfully but left unanswered affects recovery status. |
 | `secplus1_*`, `secplus2_*` | Protocol error/deferral/query counters and status ages; unavailable ages are `-1` |
 | `mqtt_json_failures`, `mqtt_json_bytes`, `mqtt_retained_dropped` | MQTT serialization diagnostics and dropped retained-command count |
 | `mqtt_buffer_ready` | <span class="hl">1 when the full MQTT buffer is ready; 0 also means not allocated while MQTT is off, not necessarily an allocation failure.</span> |

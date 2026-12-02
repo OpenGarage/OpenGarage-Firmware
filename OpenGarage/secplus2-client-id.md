@@ -1,6 +1,6 @@
 # Regenerating the Security+ 2.0 client ID
 
-In firmware 1.2.5, open **Options → Basic → Regenerate Sec+ 2 Client ID**.
+Open **Options → Basic → Regenerate Sec+ 2 Client ID**.
 Enter the Device Key and confirm the restart. Save any other edited settings first.
 Security+ 2.0 must already be selected and saved.
 
@@ -22,3 +22,12 @@ does not prove the operation failed.
 
 Existing read-only endpoints remain GET. Older state-changing GET endpoints are
 unchanged for compatibility; migrating those is separate from this addition.
+
+
+### Rolling counter persistence in firmware 1.2.7
+
+The first upgrade keeps the stock client ID. If control stops after upgrading,
+regenerate the ID once and confirm that the door responds. Subsequent restarts
+retain the new ID and resume at the saved counter boundary. Downgrading to
+1.2.6 restores its old counter behavior, so the reboot problem can recur on
+affected openers.

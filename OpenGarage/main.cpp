@@ -115,6 +115,7 @@ static bool light_blink_enabled = true;
 // security+ objects
 SecPlus1::Garage secplus1_garage(PIN_SW_RX, PIN_SW_TX);
 #include "secplus2_identity_store.h"
+#include "secplus2_counter_store.h"
 #include "body_device_key.h"
 #include "health_stats.h"
 #include "audio_timing.h"
@@ -151,6 +152,15 @@ static uint32_t secplus2_client_id = 0;
 static bool secplus2_identity_ready = false;
 static bool identity_restart_pending = false;
 SecPlus2::Garage secplus2_garage(0, PIN_SW_RX, PIN_SW_TX);
+
+static og_counter::Counter secplus2_counter;
+static bool take_secplus2_code(uint32_t &code) { return secplus2_counter.take(code); }
+static void service_secplus2_counter() {
+	if (!secplus2_identity_ready || og.config_locked || secplus2_garage.command_pending() || og.alarm) return;
+	Secplus2CounterStore store(secplus2_client_id);
+	secplus2_counter.service(store);
+}
+
 
 void do_setup();
 
@@ -324,6 +334,10 @@ static void append_health_json(DebugJson &json) {
 #endif
 	} else if (og.options[OPTION_SECV].ival == 2) {
 		json += F(",\"secplus2_status_age_ms\":"); append_age(json,secplus2_garage.get_status_age());
+		json += F(",\"secplus2_counter_next\":"); json += secplus2_counter.next;
+		json += F(",\"secplus2_counter_limit\":"); json += secplus2_counter.limit;
+		json += F(",\"secplus2_counter_writes\":"); json += secplus2_counter.writes;
+		json += F(",\"secplus2_counter_fault\":"); json += secplus2_counter.fault;
 		json += F(",\"secplus2_query_failures\":"); json += secplus2_garage.get_query_failures();
 		json += F(",\"secplus2_action_write_failures\":"); json += secplus2_garage.get_write_failures();
 		json += F(",\"secplus2_tx_deferrals\":"); json += secplus2_garage.get_tx_deferrals();
@@ -492,6 +506,7 @@ json += F(",\"fwv\":");
 			json += obstruction_status;
 			if(og.options[OPTION_SECV].ival==2) {
 				const bool valid=secplus2_garage.status_valid();
+				if (secplus2_counter.fault) json += F(",\"secplus2_counter_fault\":1");
 				json += F(",\"door_valid\":"); json += valid ? 1 : 0;
 				json += F(",\"light_lock_valid\":"); json += valid ? 1 : 0;
 				json += F(",\"obstruct_valid\":"); json += valid ? 1 : 0;
@@ -791,6 +806,7 @@ int run_auto_detect() {
 	secplus2_garage.stop();
 	secplus1_garage.stop(); // finish any possibly dispatched Sec+ 1.0 release tail
 	// Try Sec+ 2.0 first
+	service_secplus2_counter();
 	if (secplus2_garage.detect()) {
 		return 2;
 	}
@@ -1549,7 +1565,8 @@ void do_setup() {
 		[]() -> uint32_t { return ESP.random(); },
 		!FILESYS.exists(CONFIG_FNAME), secplus2_client_id);
 	if (secplus2_identity_ready) {
-		secplus2_identity_ready = secplus2_garage.set_client_id(secplus2_client_id);
+		secplus2_identity_ready = secplus2_garage.set_client_id(secplus2_client_id) &&
+			secplus2_garage.set_rolling_code_source(take_secplus2_code);
 	}
 #ifdef SERIAL_DEBUG
 	Serial.print(F("Security+ 2.0 client ID: 0x"));
@@ -2620,6 +2637,7 @@ void do_loop() {
 	og_crash::mark(og_crash::STAGE_SECPLUS);
 	switch (og.options[OPTION_SECV].ival) {
 		case 2: // SecPlus 2
+			service_secplus2_counter();
 			secplus2_garage.loop();
 			break;
 		case 1: // SecPlus 1

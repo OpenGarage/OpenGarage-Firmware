@@ -56,6 +56,7 @@
     <span class="k" data-row="sn2" hidden>Switch Sn. :</span><span class="wide" data-row="sn2" id="lbl_sn2" hidden>-</span>
     <span class="k" data-row="obstruct" hidden>Obstructed:</span><span class="wide" data-row="obstruct" id="lbl_obstruct" hidden>-</span>
     <span class="k" data-row="pemu" hidden>Panel Emulate:</span><span class="wide" data-row="pemu" id="lbl_pemu" hidden>-</span>
+    <span class="k" data-row="counterFault" hidden>Rolling Code:</span><span class="wide err" data-row="counterFault" hidden>Cannot safely issue a rolling code. Security+ 2.0 commands are unavailable.</span>
     <span class="k" data-row="fault" hidden>Control Fault:</span><span class="wide err" data-row="fault" hidden>Command delivery uncertain. Check the opener, then restart OpenGarage to restore controls.</span>
     <span class="k" data-row="llunk" hidden>Light / Lock:</span><span class="wide" data-row="llunk" hidden>Unknown (waiting for status)</span>
     <span class="k">WiFi Signal:</span><span class="wide" id="lbl_rssi">-</span>
@@ -430,6 +431,7 @@ function show() {
     }
     if (jd.panel_status !== undefined) { $('lbl_pemu').textContent = jd.panel_status; $('lbl_pemu').style.color = ''; }
     home_row('fault', jd.control_fault === 1);
+    home_row('counterFault', jd.secplus2_counter_fault === 1);
     home_row('obstruct', jd.obstruct !== undefined);
     if (jd.obstruct !== undefined) {
       $('lbl_obstruct').textContent = jd.obstruct_valid === 0 ? 'Unknown' : (jd.obstruct ? 'YES' : 'no');
