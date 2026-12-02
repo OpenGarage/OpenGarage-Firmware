@@ -83,7 +83,7 @@ No. OpenGarage preserves your WiFi credentials, settings, and logs during a norm
 
 **Q: How can I integrate it with Home Assistant or other smart platforms?**
 <br>
-Home Assistant has a built-in OpenGarage integration for the stock firmware over your local network. For a more complete set of Home Assistant entities, including Security+ light and remote lock controls on compatible hardware, consider the alternative [ESPHome-based firmware](https://github.com/OpenGarage/OpenGarage-ESPHome). Stock firmware also supports MQTT, IFTTT and the [HTTP API](api/index.html).
+Home Assistant has a built-in OpenGarage integration for the stock firmware over your local network. For a more complete set of Home Assistant entities, including Security+ light and remote lock controls on compatible hardware, consider the alternative [ESPHome-based firmware](https://github.com/OpenGarage/OpenGarage-ESPHome). For Apple Home, the alternative [HomeKit-based firmware](https://github.com/OpenGarage/OpenGarage-HomeKit) adds OpenGarage directly to the Home app; remote access and notifications need an Apple home hub. Stock firmware also supports MQTT, IFTTT and the [HTTP API](api/index.html).
 
 **Q: What is the main difference between hardware v2.2 and v2.3+?**
 <br>

@@ -2,7 +2,7 @@
 
 OpenThings Cloud (OTC) lets you access OpenGarage remotely without router port forwarding. It provides access to the built-in web interface, including door controls, settings and logs, and works with the OpenGarage Web app.
 
-OTC is available in **stock firmware 1.2.0 and later**. You do not need it for local access or the Home Assistant integration. The alternative ESPHome firmware uses Home Assistant for remote access and does not use OTC.
+OTC is available in **stock firmware 1.2.0 and later**. You do not need it for local access or the Home Assistant integration. The alternative ESPHome firmware uses Home Assistant for remote access, and the alternative HomeKit firmware uses an Apple home hub; neither uses OTC.
 
 !!! warning
     Treat your OTC token as a password. It grants remote access to the controller, including most settings and controls. Keep it private.

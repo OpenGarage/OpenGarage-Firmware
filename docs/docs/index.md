@@ -19,9 +19,13 @@ For official firmware release notes, visit the [OpenGarage Firmware Releases](ht
 
 **OpenGarage stock firmware 1.2.6.** See the [firmware update instructions](#firmware-update-instructions).
 
-## Using Home Assistant?
+## Alternative Firmware
 
-The alternative [ESPHome-based OpenGarage firmware](https://github.com/OpenGarage/OpenGarage-ESPHome) provides native Home Assistant integration, including door controls, distance and vehicle sensing, editable thresholds, and—on compatible Security+ hardware/openers—opener light, remote lock and reported obstruction status.
+Both options provide door control and vehicle sensing. With compatible Security+ hardware and openers, both also support the opener light, remote lock, and obstruction reporting.
+
+**Home Assistant.** The [ESPHome firmware](https://github.com/OpenGarage/OpenGarage-ESPHome) exposes distance readings and lets you adjust detection thresholds directly in Home Assistant.
+
+**Apple Home.** The [HomeKit firmware](https://github.com/OpenGarage/OpenGarage-HomeKit) pairs directly with Apple Home without a bridge or cloud account. Use the Home app or Siri to check and control the door, and enable the optional Parking Space sensor to see vehicle occupancy. Remote access, automations, and notifications use a HomePod or Apple TV as a home hub. The first experimental release is in preparation.
 
 ## OpenGarage's Built-in Web UI
 
