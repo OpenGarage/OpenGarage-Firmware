@@ -4,7 +4,7 @@ import re, subprocess, tempfile
 root=Path(__file__).resolve().parents[1]
 s=(root/'OpenGarage/main.cpp').read_text()
 def fn(name):
-    return re.search(r'(?:static )?(?:bool|void) '+name+r'\(.*?^}',s,re.M|re.S).group()
+    return re.search(r'(?:static )?(?:bool|void|uint32_t) '+name+r'\(.*?^}',s,re.M|re.S).group()
 code=r'''
 #include <cassert>
 #include "OpenGarage/setup_window.h"
@@ -44,11 +44,14 @@ void otf_send_result(OTF::Response&r,int code,const char*){r.result=code;}
 void otf_send_json(OTF::Response&r,const String&j){r.body=j;}
 String scanned_ssids="{\"ssids\":[],\"key_required\":0}";
 int curr_mode=OG_MOD_AP,completions=0;
-bool setup_save_failed=false;
-bool complete_ap_setup(){++completions;return true;}
+bool setup_trial_started=false,setup_reboot_pending=false;
+namespace og_audio {enum class Tune {SETUP_SUCCESS};}
+void start_tune(og_audio::Tune){++completions;}
+String station_mdns_name(){return "OG_AABBCC";}
+void append_json_escaped(String& out,const String& text){out.append(text);}
 constexpr int WL_CONNECTED=3;
-struct {int status(){return WL_CONNECTED;}uint32_t localIP(){return 123;}} WiFi;
-'''+ '\n'.join(fn(n) for n in ['device_key_matches','verify_device_key','on_ap_change_config','on_ap_try_connect','on_ap_set_key','on_ap_scan'])+r'''
+struct {int link=WL_CONNECTED;int status(){return link;}uint32_t localIP(){return 123;}} WiFi;
+'''+ '\n'.join(fn(n) for n in ['device_key_matches','verify_device_key','complete_ap_setup','setup_station_ip','on_ap_change_config','on_ap_try_connect','on_ap_finish','on_ap_set_key','on_ap_scan'])+r'''
 int main(){
  for(const char*key:{"opendoor","old weak key","old-\xc3\xa9"}) {
   og.options[OPTION_DKEY].sval=key;og.options[OPTION_KSET].ival=1;
@@ -56,6 +59,7 @@ int main(){
    OTF::Request req;req.values={{"ssid","replacement"},{"pass","wifi"},{"host","og"},{"secv","2"},{"cld","otc"},{"auth","token"}};
    if(sent)req.values["dkey"]=sent;
    og.options[OPTION_SSID].sval="original";og.options[OPTION_AUTH].sval="original-token";
+   og.options[OPTION_MOD].ival=OG_MOD_AP;og.options[OPTION_HTP].ival=8080;setup_trial_started=false;
    og.options[OPTION_SECV].ival=0;og.calls=0;og.state=OG_STATE_INITIAL;completions=0;
    OTF::Response r;on_ap_change_config(req,r);
    bool good=sent&&!strcmp(sent,key);
@@ -64,10 +68,23 @@ int main(){
    else assert(r.result==HTML_SUCCESS&&og.calls==1&&og.state==OG_STATE_TRY_CONNECT);
    r={};on_ap_try_connect(req,r);
    if(!good)assert(r.result==HTML_UNAUTHORIZED&&completions==0&&r.body.empty());
-   else assert(completions==1&&r.body=="{\"ip\":123}");
+   else assert(completions==0&&r.body=="{\"ip\":0}");
+   req.body=sent?sent:"";r={};on_ap_finish(req,r);
+   assert(r.result==(good?HTML_NOT_PERMITTED:HTML_UNAUTHORIZED)&&completions==0);
+   if(good){
+    setup_trial_started=true;og.state=OG_STATE_CONNECTED;
+    for(int i=0;i<3;++i){r={};on_ap_try_connect(req,r);
+     assert(r.body=="{\"ip\":123,\"host\":\"OG_AABBCC.local\",\"port\":8080}"&&og.calls==1&&completions==0);}
+    WiFi.link=0;r={};on_ap_finish(req,r);assert(r.result==HTML_NOT_PERMITTED&&og.calls==1);WiFi.link=WL_CONNECTED;
+    room=false;on_ap_finish(req,r);assert(r.result==HTML_NOT_PERMITTED&&og.calls==1);room=true;
+    og.saves=false;on_ap_finish(req,r);assert(r.result==HTML_UPLOAD_FAILED&&og.options[OPTION_MOD].ival==OG_MOD_AP&&completions==0);
+    og.saves=true;og.options[OPTION_DKEY].sval=key;og.options[OPTION_KSET].ival=1;
+    on_ap_finish(req,r);assert(r.result==HTML_SUCCESS&&completions==1&&setup_reboot_pending&&og.calls==3);
+    on_ap_finish(req,r);assert(r.result==HTML_SUCCESS&&completions==1&&og.calls==3);
+   }
   }
  }
- room=false;og.options[OPTION_KSET].ival=1;og.calls=completions=0;
+ og.options[OPTION_MOD].ival=OG_MOD_AP;room=false;og.options[OPTION_KSET].ival=1;og.calls=completions=0;
  OTF::Request late;late.values["dkey"]=og.options[OPTION_DKEY].sval;late.values["ssid"]="late";OTF::Response denied;
  on_ap_change_config(late,denied);assert(denied.result==HTML_NOT_PERMITTED&&og.calls==0);
  on_ap_try_connect(late,denied);assert(denied.result==HTML_NOT_PERMITTED&&completions==0);room=true;
@@ -101,5 +118,7 @@ with tempfile.TemporaryDirectory() as d:
     p=Path(d)/'test'
     subprocess.run(['g++','-std=c++11','-Wall','-Wextra','-Werror','-Wno-unused-parameter','-I',str(root),'-x','c++','-','-o',str(p)],input=code,text=True,check=True)
     subprocess.run([str(p)],check=True)
+assert s.count('complete_ap_setup()')==2  # definition and explicit Finish only
+assert 'otf->on("/setup_finish", on_ap_finish, OTF::HTTP_POST)' in s
 assert 'otf->on("/setup_key", on_ap_set_key, OTF::HTTP_POST)' in s
-print('PASS: first-use POST key save/refusal/retry, scan state, WiFi gate and established AP authorization')
+print('PASS: first-use key, established AP authorization, read-only address polling, Finish refusal/retry and one restart')

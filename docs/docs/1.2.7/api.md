@@ -25,6 +25,7 @@ Some error replies include an `item` field naming the rejected parameter or expl
 <br>
 #### What's New in This Firmware (1.2.7)
 
+* <span class="hl">The Median distance filter now uses all seven readings. Earlier versions used only four and could report a higher distance.</span>
 * <span class="hl">Security+ 2.0 saves its rolling code across restarts and keeps the existing client ID. If control stops after upgrading, regenerate the ID once. Downgrading to 1.2.6 restores its previous counter behavior and can bring the reboot issue back.</span>
 * <span class="hl">OTC no longer bypasses the device key for control, settings, log clearing or factory reset. Read-only <code>/jc</code>, <code>/jo</code>, <code>/jl</code> and <code>/db</code> remain keyless.</span>
 * <span class="hl"><code>/co</code> accepts URL-encoded POST bodies as well as the compatible GET query API. Long LAN GET requests now receive HTTP 414 instead of being silently truncated.</span>
@@ -525,20 +526,21 @@ These routes are for the open setup network at `http://192.168.4.1/`; they are n
 
 | Request | Contract |
 |:--------|:---------|
-| <span class="hl"><code>GET /setup_status</code></span> | <span class="hl">Keyless <code>{"remaining_s":N}</code> countdown. Polling does not extend the absolute window.</span> |
+| <span class="hl"><code>GET /setup_status</code></span> | <span class="hl">Keyless <code>{"remaining_s":1790,"trial":0}</code> reports the countdown and whether a WiFi trial has started. Polling does not extend the absolute window.</span> |
 | <span class="hl"><code>GET /js</code></span> | <span class="hl">Keyless cached scan result: <code>ssids</code> (SSID strings), <code>rssis</code> (corresponding RSSI strings), <code>has_swrx</code>, <code>secv</code>, <code>key_required</code> (<code>1</code>: existing key required). Treat SSIDs as text, never executable markup.</span> |
 | <span class="hl"><code>POST /setup_key</code></span> | <span class="hl">Raw proposed key in the request body, not JSON or form fields. Accepts first-use keys satisfying the new rules; success saves the key/marker together. Once established, only an exact same-key retry returns success; a different key returns <code>2</code>. Invalid new keys return <code>17</code>, item <code>nkey</code>; save failure returns <code>64</code>, item <code>save</code>.</span> |
 | <span class="hl"><code>GET /cc</code></span> | <span class="hl">Setup settings in the query: <code>dkey</code>, nonempty <code>ssid</code>, <code>pass</code> (WiFi password), <code>host</code>; optional <code>secv</code>, <code>cld=otc</code>/<code>none</code>, <code>auth</code>, <code>otcm</code>, <code>nossl</code>, <code>bdmn</code>, <code>bprt</code>. Cloud selector here uses strings, unlike station <code>/co</code>. Success returns result <code>1</code> and starts the connection attempt; it does not prove association.</span> |
-| <span class="hl"><code>GET /jt?dkey=…</code></span> | <span class="hl">Poll connection/completion status. Returns <code>{"ip":0}</code> until connected, otherwise an integer IPv4 address. A successful completion saves station mode and schedules restart. Requires the saved key; it is not a read-only authorization exception.</span> |
+| <span class="hl"><code>GET /jt?dkey=…</code></span> | <span class="hl">Read the saved connection trial using the current device key. Returns <code>{"ip":0}</code> until connected, then the integer IPv4 address (least significant byte first), effective <code>host</code> including <code>.local</code>, and station HTTP <code>port</code>. Polling leaves setup active.</span> |
+| <span class="hl"><code>POST /setup_finish</code></span> | <span class="hl">Send the current key as the raw request body. A connected trial and an open setup window are required. Success saves station mode and schedules one restart. A disconnected trial returns <code>48</code>, item <code>wifi</code>. A failed save returns <code>64</code>, item <code>save</code>, and can be retried.</span> |
 | <span class="hl"><code>GET /ad?dkey=…</code></span> | <span class="hl">Same detection contract as above; only first-use AP detection is keyless.</span> |
 
 Percent-encode every query value. The setup AP is unencrypted: WiFi credentials and the device key can be observed by someone capturing that traffic. `/setup_key` is not an established-unit key-change endpoint; use authenticated station `/co` for changing an existing key.
 {: .hl}
 
-Before a first key is saved, setup `/cc` and `/jt` return result `48`, item `key`. Established units require the correct `dkey` for those requests and `/ad`; a wrong key returns `2`. If someone has already set a different first key, enter that key or physically factory-reset the unit before trying again.
+Before a first key is saved, setup `/cc`, `/jt` and `/setup_finish` return result `48`, item `key`. Established units require the correct `dkey` for those requests and `/ad`; a wrong key returns `2`. If someone has already set a different first key, enter that key or physically factory-reset the unit before trying again.
 {: .hl}
 
-The AP has an absolute **30-minute** window. New key saves, WiFi settings/connection checks and Detect are refused in its final 30 seconds (`48`, item `setup_timeout`). New firmware updates are refused in the final 150 seconds. Expiry turns WiFi off when the main loop next runs; it does not save, reboot or return an established unit to station mode. A successful setup that already scheduled its restart still finishes normally. Hold the button about five seconds and release before the factory-reset threshold to reopen setup. Existing keys/settings survive that WiFi-only reset.
+The AP has an absolute **30-minute** window. New key saves, WiFi settings submissions and Detect are refused in its final 30 seconds (`48`, item `setup_timeout`). Connection status and Finish remain available until expiry. New firmware updates are refused in the final 150 seconds. Expiry turns WiFi off when the main loop next runs; it does not save, reboot or return an established unit to station mode. A successful setup that already scheduled its restart still finishes normally. Hold the button about five seconds and release before the factory-reset threshold to reopen setup. Existing keys/settings survive that WiFi-only reset.
 {: .hl}
 
 Firmware updates and `/resetall` on the setup network still require the device key; first-use updater restrictions above also apply. First-use keyless Detect does not make those routes keyless.

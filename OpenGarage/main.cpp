@@ -398,15 +398,14 @@ void restart_in(uint32_t ms) {
 	}
 }
 
-// Both the provisioning poll and the normal loop can notice association first.
-// Persist once, play the complete success tune, then restart to enter STA mode.
-static bool setup_save_failed=false;
-bool complete_ap_setup() {
-	if(!setup_room(0) || !og.options[OPTION_KSET].ival)return false;
-	if(setup_save_failed)return false;
-	if (setup_reboot_pending || og.options[OPTION_MOD].ival==OG_MOD_STA) return true;
+// Association is only a trial. Only the owner's Finish request commits station mode.
+static bool setup_trial_started=false;
+static bool complete_ap_setup() {
 	og.options[OPTION_MOD].ival=OG_MOD_STA;
-	if(!og.options_save()) {og.options[OPTION_MOD].ival=OG_MOD_AP;setup_save_failed=true;return false;}
+	if (!og.options_save()) {
+		og.options[OPTION_MOD].ival=OG_MOD_AP;
+		return false;
+	}
 	setup_reboot_pending=true;
 	start_tune(og_audio::Tune::SETUP_SUCCESS);
 	return true;
@@ -1403,9 +1402,20 @@ void on_ap_set_key(const OTF::Request &req, OTF::Response &res) {
 	otf_send_result(res, HTML_SUCCESS, nullptr);
 }
 
+static String station_mdns_name() {
+	return og.options[OPTION_HOST].sval.length() ? og.options[OPTION_HOST].sval : get_ap_ssid();
+}
+
+static uint32_t setup_station_ip() {
+	if (!setup_trial_started || og.state != OG_STATE_CONNECTED || WiFi.status() != WL_CONNECTED)
+		return 0;
+	return uint32_t(WiFi.localIP());
+}
+
 void on_ap_setup_status(const OTF::Request &, OTF::Response &res) {
  String json=F("{\"remaining_s\":");
  json+=setup_expired ? 0 : og_setup::remaining(millis(),setup_started_ms)/1000;
+ json+=F(",\"trial\":");json+=setup_trial_started ? 1 : 0;
  json+=F("}");otf_send_json(res,json);
 }
 
@@ -1422,6 +1432,7 @@ void on_ap_change_config(const OTF::Request &req, OTF::Response &res) {
 	if(!og.options[OPTION_KSET].ival) {otf_send_result(res, HTML_NOT_PERMITTED, "key");return;}
 	if(og.options[OPTION_KSET].ival && !verify_device_key(req)) {otf_send_result(res, HTML_UNAUTHORIZED, nullptr);return;}
 	if(!setup_room(og_setup::SETUP_RUNWAY_MS)) {otf_send_result(res, HTML_NOT_PERMITTED, "setup_timeout");return;}
+	if (og.options[OPTION_MOD].ival==OG_MOD_STA) {otf_send_result(res, HTML_NOT_PERMITTED, "restart");return;}
 	const char *cloud = req.getQueryParameter("cld");
 	if (cloud && strcmp(cloud, "otc") != 0 && strcmp(cloud, "none") != 0) {
 		otf_send_result(res, HTML_DATA_OUTOFBOUND, "cld: Blynk support retired"); return;
@@ -1468,7 +1479,7 @@ void on_ap_change_config(const OTF::Request &req, OTF::Response &res) {
 		}
 		if(!og.options_save()){otf_send_result(res, HTML_UPLOAD_FAILED, "save");return;}
 		otf_send_result(res, HTML_SUCCESS, nullptr);
-		setup_save_failed=false;
+		setup_trial_started=false;
 		og.state = OG_STATE_TRY_CONNECT;
 	} else {
 		otf_send_result(res, HTML_DATA_MISSING, "ssid");
@@ -1480,13 +1491,32 @@ void on_ap_try_connect(const OTF::Request &req, OTF::Response &res) {
 	if(og.config_locked) {otf_send_result(res, HTML_NOT_PERMITTED, "config");return;}
 	if(!og.options[OPTION_KSET].ival) {otf_send_result(res, HTML_NOT_PERMITTED, "key");return;}
 	if(og.options[OPTION_KSET].ival && !verify_device_key(req)) {otf_send_result(res, HTML_UNAUTHORIZED, nullptr);return;}
-	if(!setup_room(og_setup::SETUP_RUNWAY_MS)) {otf_send_result(res, HTML_NOT_PERMITTED, "setup_timeout");return;}
-	if(WiFi.status()==WL_CONNECTED && WiFi.localIP() && !complete_ap_setup()) {otf_send_result(res, HTML_UPLOAD_FAILED, "save");return;}
-	String json = "{";
-	json += F("\"ip\":");
-	json += (WiFi.status() == WL_CONNECTED) ? (uint32_t)WiFi.localIP() : 0;
-	json += F("}");
-	otf_send_json(res, json);
+	if(!setup_room(0)) {otf_send_result(res, HTML_NOT_PERMITTED, "setup_timeout");return;}
+	const uint32_t ip=setup_station_ip();
+	String json=F("{\"ip\":");
+	json+=ip;
+	if (ip) {
+		json+=F(",\"host\":\"");
+		append_json_escaped(json,station_mdns_name());
+		json+=F(".local\",\"port\":");
+		json+=og.options[OPTION_HTP].ival;
+	}
+	json+=F("}");
+	otf_send_json(res,json);
+}
+
+void on_ap_finish(const OTF::Request &req, OTF::Response &res) {
+	if (curr_mode!=OG_MOD_AP || og.config_locked) {otf_send_result(res, HTML_NOT_PERMITTED, "config");return;}
+	if (!og.options[OPTION_KSET].ival) {otf_send_result(res, HTML_NOT_PERMITTED, "key");return;}
+	if (!body_device_key_matches(req.getBody(),req.getBodyLength(),og.options[OPTION_DKEY].sval.c_str())) {
+		otf_send_result(res, HTML_UNAUTHORIZED, nullptr);return;
+	}
+	if (og.options[OPTION_MOD].ival!=OG_MOD_STA) {
+		if (!setup_room(0)) {otf_send_result(res, HTML_NOT_PERMITTED, "setup_timeout");return;}
+		if (!setup_station_ip()) {otf_send_result(res, HTML_NOT_PERMITTED, "wifi");return;}
+		if (!complete_ap_setup()) {otf_send_result(res, HTML_UPLOAD_FAILED, "save");return;}
+	}
+	otf_send_result(res, HTML_SUCCESS, nullptr);
 }
 
 void on_ap_debug(const OTF::Request &req, OTF::Response &res) {
@@ -1574,7 +1604,16 @@ void do_setup() {
 #endif
 	if (!secplus2_identity_ready) Serial.println(F("Security+ 2.0 disabled: identity storage unavailable or invalid"));
 	og.options_setup();
-    secure_cloud_enabled=!og.config_locked && og.get_mode()==OG_MOD_STA &&
+	curr_mode = og.get_mode();
+	if (curr_mode == OG_MOD_AP) {
+		// Sound the power-on cue before the blocking Wi-Fi scan can split the notes.
+		start_tune(og_audio::Tune::AP);
+		while (startup_audio.active()) {
+			delay(1);
+			startup_audio.tick(millis());
+		}
+	}
+    secure_cloud_enabled=!og.config_locked && curr_mode==OG_MOD_STA &&
         og.options[OPTION_CLD].ival==CLOUD_OTC && og.options[OPTION_AUTH].sval.length()>=32 && !og.options[OPTION_NOSSL].ival;
     if(secure_cloud_enabled && !og_tls::reserve())og_tls::refuse();
 	if (og.options[OPTION_MQEN].ival) ensure_mqtt_buffer();
@@ -1583,7 +1622,6 @@ void do_setup() {
 	httpclient.setTimeout(5000);
 	secplus1_garage.set_panel_emulation_disabled(og.options[OPTION_PEM].ival != 0);
 	og.init_sensors();
-	curr_mode = og.get_mode();
 
 	// initialize secplus objects and enable callbacks
 	switch(og.options[OPTION_SECV].ival) {
@@ -2477,6 +2515,7 @@ void do_loop() {
 			otf->on("/setup_status", on_ap_setup_status, OTF::HTTP_GET);
 			otf->on("/cc", on_ap_change_config);
 			otf->on("/jt", on_ap_try_connect);
+			otf->on("/setup_finish", on_ap_finish, OTF::HTTP_POST);
 			otf->on("/setup_key", on_ap_set_key, OTF::HTTP_POST);
 			otf->on("/db", on_ap_debug);
 			otf->on("/ad", on_auto_detect);
@@ -2489,7 +2528,6 @@ void do_loop() {
 			DEBUG_PRINTLN(F("Web Server endpoints (AP mode) registered"));
 			og.state = OG_STATE_CONNECTED;
 			DEBUG_PRINTLN(WiFi.softAPIP());
-			start_tune(og_audio::Tune::AP);
 		} else {
 			led_blink_ms = LED_SLOW_BLINK;
 			DEBUG_PRINT(F("Attempting to connect to SSID: "));
@@ -2538,6 +2576,7 @@ void do_loop() {
 
 			start_network_sta_with_ap(og.options[OPTION_SSID].sval.c_str(), og.options[OPTION_PASS].sval.c_str(), hostname);
 			og.config_ip();
+			setup_trial_started=true;
 			og.state = OG_STATE_CONNECTED;
 			break;
 		}
@@ -2550,8 +2589,7 @@ void do_loop() {
 			sta_address = uint32_t(WiFi.localIP());
 			MDNS.close();
 			// request mDNS host name
-			String host = og.options[OPTION_HOST].sval;
-			if(host.length()==0) host=get_ap_ssid(); // if undefined, AP name as host
+			String host=station_mdns_name();
 			if(MDNS.begin(host.c_str(), WiFi.localIP())) {
 				DEBUG_PRINT(F("MDNS registered: "));
 				DEBUG_PRINT(host);
@@ -2587,14 +2625,6 @@ void do_loop() {
 			otf->loop();
 			service_update_server();
 			check_status_ap();
-			if(og.options[OPTION_MOD].ival == OG_MOD_STA) {
-				// already in STA mode, waiting to reboot
-				break;
-			}
-			if(WiFi.status() == WL_CONNECTED && WiFi.localIP()) {
-				DEBUG_PRINTLN(F("STA connected, updating option file"));
-				complete_ap_setup();
-			}
 
 		} else {
 			if(WiFi.status() == WL_CONNECTED) {

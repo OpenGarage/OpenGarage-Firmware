@@ -217,6 +217,8 @@ void start_network_sta(const char *ssid, const char *pass, const char *hostname,
 		station_selection.reset(); station_scan = og_wifi::Selection::Scan::NONE;
 		station_scan_broken = station_was_online = false;
 	} else {
+		// A new setup trial must obtain its own association, even for the same SSID.
+		WiFi.disconnect(false, false);
 		WiFi.begin(ssid, pass);
 		WiFi.setAutoReconnect(true);
 	}

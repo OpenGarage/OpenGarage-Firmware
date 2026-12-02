@@ -9,9 +9,11 @@ that window. Some operations are refused shortly before it ends so they have
 time to finish. Shutdown occurs when the main loop next runs; a request still
 finishing can briefly delay it.
 
-If the device connects while the page reports that little setup time remains,
-it can still restart on your home WiFi. Switch your phone back to that network
-and try accessing the device there.
+After you submit WiFi settings, the setup page shows the device’s home IP address
+and its `.local` hostname, including the web port if you changed it. Make a
+note of either address, then tap **Restart on home Wi-Fi**. Rejoin your home
+network and open that address. If the setup page reloads before you finish,
+enter your device key and tap **Check saved connection** to see the addresses again.
 
 At expiry, WiFi shuts down and the device stays in setup mode, even if a network
 is saved. Expiration does not save settings, restart the device or switch to
