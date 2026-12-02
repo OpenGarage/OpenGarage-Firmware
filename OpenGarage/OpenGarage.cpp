@@ -151,20 +151,14 @@ IRAM_ATTR void ud_isr() {
 	} else {
 		// ECHO pin went from high to low
 		triggered = false;
-		ud_buffer[ud_i] = micros() - ud_start; // calculate elapsed time
-		if(ud_buffer[ud_i]>UD_TIMEOUT_US) {
-			// timedout
-			if(og.options[OPTION_STO].ival==0) {
-				// ignore
-				return;
-			} else {
-				// cap to max
-		  	ud_buffer[ud_i]=UD_TIMEOUT_US;
-			}
-		} else {
-			ud_i = (ud_i+1)%KAVG; // circular buffer
-		  if(ud_i==0) fullbuffer=true;
+		uint32_t elapsed = micros() - ud_start;
+		if(elapsed > UD_TIMEOUT_US) {
+			if(og.options[OPTION_STO].ival == 0) return;
+			elapsed = UD_TIMEOUT_US;
 		}
+		ud_buffer[ud_i] = elapsed;
+		ud_i = (ud_i+1)%KAVG;
+		if(ud_i==0) fullbuffer=true;
 	}
 }
 
@@ -434,18 +428,7 @@ uint OpenGarage::read_distance() {
 
 	// noise filtering methods
 	if(options[OPTION_SFI].ival == OG_SFI_MEDIAN) {
-		// partial sorting of buf to perform median filtering
-		byte out, in;
-		for(out=1; out<=KAVG/2; out++){
-			uint32_t temp = buf[out];
-			in = out;
-			while(in>0 && buf[in-1]>temp) {
-				buf[in] = buf[in-1];
-				in--;
-			}
-			buf[in] = temp;
-		}
-		last_returned = (uint)(buf[KAVG/2]*0.01716f);  // 34320 cm / 2 / 10^6 s
+		last_returned = (uint)(og_filter::median_of_seven(buf)*0.01716f);
 		return last_returned;
 	} else {
 		// Consensus of the tightest five out of seven; tolerate two outliers.

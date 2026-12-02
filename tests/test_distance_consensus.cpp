@@ -28,8 +28,9 @@ int main() {
     std::copy(values, values + 7, original);
     check(values, 4, true, 102);
     assert(std::equal(values, values + 7, original));
+    assert(og_filter::median_of_seven(original) == 102);
     ++permutations;
   } while (std::next_permutation(values, values + 7));
   assert(permutations == 5040);
-  std::printf("Distance consensus: 9 cases and %u permutations passed\n", permutations);
+  std::printf("Distance filters: 9 consensus cases and %u median/consensus permutations passed\n", permutations);
 }
