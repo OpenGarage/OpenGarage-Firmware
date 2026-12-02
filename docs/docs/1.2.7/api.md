@@ -25,6 +25,7 @@ Some error replies include an `item` field naming the rejected parameter or expl
 <br>
 #### What's New in This Firmware (1.2.7)
 
+* <span class="hl">Security+ 2.0 saves its rolling code across restarts and keeps the existing client ID. If control stops after upgrading, regenerate the ID once. Downgrading to 1.2.6 restores its previous counter behavior and can bring the reboot issue back.</span>
 * <span class="hl">OTC no longer bypasses the device key for control, settings, log clearing or factory reset. Read-only <code>/jc</code>, <code>/jo</code>, <code>/jl</code> and <code>/db</code> remain keyless.</span>
 * <span class="hl"><code>/co</code> accepts URL-encoded POST bodies as well as the compatible GET query API. Long LAN GET requests now receive HTTP 414 instead of being silently truncated.</span>
 * <span class="hl"><code>wfg</code> enables optional 802.11g compatibility. <code>otcm</code> selects Default/Custom OTC, and <code>nossl</code> selects secure/plain WebSocket.</span>
