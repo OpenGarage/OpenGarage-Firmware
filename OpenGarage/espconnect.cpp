@@ -205,14 +205,17 @@ void start_network_sta(const char *ssid, const char *pass, const char *hostname,
 	if(hostname != NULL) {
 		WiFi.hostname(hostname);
 	}
+	// Both paths record why the station disconnects. AP setup reports it so the
+	// page can tell a wrong password or a missing network from a slow join.
+	station_disconnect_reason = 0;
+	station_disconnect_handler = WiFi.onStationModeDisconnected([](const WiFiEventStationModeDisconnected &event) {
+		station_disconnect_reason = event.reason;
+	});
 	if (staonly) {
 		// Configured station mode has one reconnect owner. AP provisioning keeps
 		// its existing trial-connect flow and does not run this manager.
 		WiFi.setAutoReconnect(false);
 		WiFi.disconnect(false, false);
-		station_disconnect_handler = WiFi.onStationModeDisconnected([](const WiFiEventStationModeDisconnected &event) {
-			station_disconnect_reason = event.reason;
-		});
 		station_recovery.start(millis());
 		station_selection.reset(); station_scan = og_wifi::Selection::Scan::NONE;
 		station_scan_broken = station_was_online = false;

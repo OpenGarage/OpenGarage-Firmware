@@ -48,6 +48,7 @@ bool setup_save_failed=false;
 bool complete_ap_setup(){++completions;return true;}
 constexpr int WL_CONNECTED=3;
 struct {int status(){return WL_CONNECTED;}uint32_t localIP(){return 123;}} WiFi;
+uint8_t station_disconnect_reason=0;
 '''+ '\n'.join(fn(n) for n in ['device_key_matches','verify_device_key','on_ap_change_config','on_ap_try_connect','on_ap_set_key','on_ap_scan'])+r'''
 int main(){
  for(const char*key:{"opendoor","old weak key","old-\xc3\xa9"}) {

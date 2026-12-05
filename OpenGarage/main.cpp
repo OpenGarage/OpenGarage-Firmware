@@ -1469,6 +1469,10 @@ void on_ap_try_connect(const OTF::Request &req, OTF::Response &res) {
 	String json = "{";
 	json += F("\"ip\":");
 	json += (WiFi.status() == WL_CONNECTED) ? (uint32_t)WiFi.localIP() : 0;
+	if (WiFi.status() != WL_CONNECTED) {
+		// Last station disconnect reason, so setup can flag a wrong password.
+		json += F(",\"reason\":"); json += station_disconnect_reason;
+	}
 	json += F("}");
 	otf_send_json(res, json);
 }
