@@ -2216,8 +2216,10 @@ void check_status() {
 		uint vth = og.options[OPTION_VTH].ival;
 		bool sn1_status;
 		distance = og.read_distance();
-		if((distance==0 || distance>500 || !fullbuffer) && og.options[OPTION_SNO].ival!=OG_SNO_2ONLY) {
-			// invalid distance value or non full buffer, return immediately except if using SN2 only
+		const bool distance_valid = distance!=0 && distance<=500 && fullbuffer;
+		if(!distance_valid && og.options[OPTION_SNO].ival!=OG_SNO_2ONLY && og.options[OPTION_SECV].ival==0) {
+			// invalid distance value or non full buffer: return immediately unless the door status
+			// comes from elsewhere (SN2 only or Security+)
 			DEBUG_PRINTLN(F("invalid distance or non-full buffer"));
 			return;
 		}
@@ -2243,6 +2245,8 @@ void check_status() {
 					vehicle_status = OG_VEH_UNKNOWN;
 				}
 			}
+			// an invalid reading says nothing about the vehicle
+			if(!distance_valid && vehicle_status != OG_VEH_NOTAVAIL) vehicle_status = OG_VEH_UNKNOWN;
 		}
 
 		// Read SN2 -- optional switch sensor
