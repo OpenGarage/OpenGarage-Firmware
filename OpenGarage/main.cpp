@@ -1500,6 +1500,9 @@ void on_ap_try_connect(const OTF::Request &req, OTF::Response &res) {
 		append_json_escaped(json,station_mdns_name());
 		json+=F(".local\",\"port\":");
 		json+=og.options[OPTION_HTP].ival;
+	} else if (setup_trial_started && WiFi.status()!=WL_CONNECTED && station_disconnect_reason) {
+		json+=F(",\"reason\":");
+		json+=static_cast<unsigned>(station_disconnect_reason);
 	}
 	json+=F("}");
 	otf_send_json(res,json);

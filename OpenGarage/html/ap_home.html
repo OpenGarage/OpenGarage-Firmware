@@ -393,7 +393,12 @@ async function tryConnect(){
   try {jd=await setupRequest('jt?dkey='+encodeURIComponent(setupKey));}catch(e){}
   if(jd && jd.result){allowRetry(setupError(jd));return;}
   if(!jd || !Number.isInteger(jd.ip) || !jd.ip){
-    if(++attempts>=15){allowRetry('Connection could not be confirmed. Check the saved connection or submit your WiFi settings again.');return;}
+    if(++attempts>=15){
+      let message='Connection could not be confirmed. Check the saved connection or submit your WiFi settings again.';
+      if(jd && jd.reason===201) message='WiFi network not found. Check the network name and try again.';
+      else if(jd && [2,15,202,204].includes(jd.reason)) message='The WiFi password may be wrong. Check it and try again.';
+      allowRetry(message);return;
+    }
     setTimeout(tryConnect,2000);return;
   }
   checking=false;

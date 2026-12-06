@@ -49,6 +49,7 @@ namespace og_audio {enum class Tune {SETUP_SUCCESS};}
 void start_tune(og_audio::Tune){++completions;}
 String station_mdns_name(){return "OG_AABBCC";}
 void append_json_escaped(String& out,const String& text){out.append(text);}
+uint8_t station_disconnect_reason=0;
 constexpr int WL_CONNECTED=3;
 struct {int link=WL_CONNECTED;int status(){return link;}uint32_t localIP(){return 123;}} WiFi;
 '''+ '\n'.join(fn(n) for n in ['device_key_matches','verify_device_key','complete_ap_setup','setup_station_ip','on_ap_change_config','on_ap_try_connect','on_ap_finish','on_ap_set_key','on_ap_scan'])+r'''
@@ -73,6 +74,9 @@ int main(){
    assert(r.result==(good?HTML_NOT_PERMITTED:HTML_UNAUTHORIZED)&&completions==0);
    if(good){
     setup_trial_started=true;og.state=OG_STATE_CONNECTED;
+    WiFi.link=0;station_disconnect_reason=201;r={};on_ap_try_connect(req,r);
+    assert(r.body=="{\"ip\":0,\"reason\":201}");
+    WiFi.link=WL_CONNECTED;
     for(int i=0;i<3;++i){r={};on_ap_try_connect(req,r);
      assert(r.body=="{\"ip\":123,\"host\":\"OG_AABBCC.local\",\"port\":8080}"&&og.calls==1&&completions==0);}
     WiFi.link=0;r={};on_ap_finish(req,r);assert(r.result==HTML_NOT_PERMITTED&&og.calls==1);WiFi.link=WL_CONNECTED;
