@@ -615,7 +615,7 @@
 <div class='page active' id='page_devices'>
     <div class='header'>
         <button class='header-btn left' id='btn_cloud_sync'>☁️</button>
-        <h3>OpenGarage Web App v1.3</h3>
+        <h3>OpenGarage Web App v1.4</h3>
     </div>
     <div class='content'>
         <table id='tab_devlist'>
@@ -924,9 +924,26 @@ document.addEventListener('DOMContentLoaded', function() {
         storageEngine = localStorage;
     };
 
+    // The Android car service uses this projection when the phone UI is closed.
+    let lastCarSnapshot;
+    const syncCarGarages = () => {
+        const bridge = window.OpenGarageCarStore;
+        if (!bridge || typeof bridge.postMessage !== 'function') return;
+        const entries = storageEngine === localStorage ? devlist.filter(supported).map(device => ({
+            name: device.name || 'OpenGarage', type: device.type, statusUrl: deviceUrl(device, '/jc'),
+            devkey: device.devkey || ''
+        })) : [];
+        const snapshot = JSON.stringify(entries);
+        if (snapshot !== lastCarSnapshot) {
+            bridge.postMessage(snapshot);
+            lastCarSnapshot = snapshot;
+        }
+    };
+
     const save_storage = () => {
         const data = JSON.stringify({ 'currdev': currdev, 'devlist': devlist });
         storageEngine.setItem(og_devices_key, data);
+        syncCarGarages();
     };
 
     const load_storage = () => {
@@ -945,6 +962,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 currdev = -1;
             }
         }
+        syncCarGarages();
         document.getElementById('ndevs').textContent = devlist.length;
     };
 
@@ -2280,6 +2298,7 @@ document.addEventListener('DOMContentLoaded', function() {
         } else {
             storageEngine = sessionStorage;
             localStorage.removeItem(og_devices_key);
+            syncCarGarages();
         }
 
         showMsg('#lb_cloud_msg', 'Logging in...', 0, 'blue');
