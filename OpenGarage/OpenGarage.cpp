@@ -379,8 +379,8 @@ bool OpenGarage::options_load(bool *key_marker_missing) {
  if(cloud_missing) {
   const bool custom=!og_cloud::legacy_default(options[OPTION_BDMN].sval.c_str(),options[OPTION_BPRT].ival);
   options[OPTION_OTCM].ival=custom?1:0;
-  // Do not silently switch an existing custom server to TLS.
-  if(!(seen&(uint64_t(1)<<OPTION_NOSSL)))options[OPTION_NOSSL].ival=custom?1:0;
+  // Pre-1.2.7 installations used plain WS on both official and custom relays.
+  if(!(seen&(uint64_t(1)<<OPTION_NOSSL)))options[OPTION_NOSSL].ival=1;
  }
  if(key_marker_missing)*key_marker_missing=missing||cloud_missing;
  if(missing) {

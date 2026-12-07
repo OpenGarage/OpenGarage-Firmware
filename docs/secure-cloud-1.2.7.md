@@ -9,9 +9,14 @@ server.
 
 While time is unavailable, the homepage shows **OTC — waiting for time**. Local
 access and local control remain available. Check the configured NTP server and
-your network's NTP restrictions if this message persists. Upgrading a device
-that used plain WebSocket on the default OTC server enables secure cloud, so
-networks that block NTP may lose remote access until this is resolved locally.
+your network's NTP restrictions if this message persists.
+
+Fresh setup uses secure WebSocket by default for the official OTC relay.
+Upgrading from 1.2.6 keeps plain WebSocket for both official and custom relays.
+To opt in, clear **Disable Secure WS** in Edit Options, save, and reboot.
+Later updates preserve the saved choice. If you reset Wi-Fi and configure the
+official relay again, this box starts unchecked. Check it to keep plain WebSocket.
+
 The firmware does not use its build date as the current time and does not
 automatically fall back to an unencrypted connection.
 
