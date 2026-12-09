@@ -25,8 +25,6 @@ Documentation for earlier OpenGarage firmware versions. Versions 1.2.5 and 1.2.4
 
 The Blynk **legacy app** is discontinued and no longer available in the official app stores. The former setup procedure is preserved below:
 
-* Archived reference: [Blynk (Legacy) App Support Article](https://openthings.freshdesk.com/a/solutions/articles/5000872170).
-
 * Launch the app, sign in with your account credentials, tap the **QR code** icon, and scan the appropriate QR code below. This creates a project in the app, and the Blynk token will be emailed to you (you can copy the token manually from the Project Settings in the app).
 
 ##### **v1.3**

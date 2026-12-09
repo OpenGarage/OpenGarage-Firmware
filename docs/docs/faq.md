@@ -38,7 +38,7 @@ No. OpenThings Cloud (OTC) access for OpenGarage is free.
 
 * [User Manual](manual/index.html)
 * [API Reference](api/index.html)
-* [Video Tutorials](https://openthings.freshdesk.com/support/solutions/articles/5000717106-video-introduction-to-opengarage)
+* [Video Guides](https://opensprinkler.com/support-articles/opengarage-video-guides/)
 * [GitHub Repository](https://github.com/opengarage)
 
 ---
