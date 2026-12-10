@@ -149,13 +149,12 @@ void service_station_network(const char *ssid, const char *pass, bool critical_b
 }
 
 
-String scan_network() {
-	DEBUG_PRINTLN(F("scan network"));
-	WiFi.mode(WIFI_STA);
-	WiFi.disconnect();
-	byte n = WiFi.scanNetworks();
+// Formats the current scan results as the legacy {"ssids":[...],"rssis":[...]
+// prefix (no closing brace) that the mobile app and setup page expect.
+String scan_results_json(int n) {
+	if (n < 0) n = 0;
+	if (n > 32) n = 32; // limit to 32 ssids max
 	String wirelessinfo;
-	if (n>32) n = 32; // limit to 32 ssids max
 	wirelessinfo.reserve(STRING_RESERVE_SIZE); // pre-reserve memory to reduce the overhead of String's +=
 	//Maintain old format of wireless network JSON for mobile app compat
 	wirelessinfo = "{\"ssids\":[";
@@ -174,6 +173,15 @@ String scan_network() {
 		if(i<n-1) wirelessinfo += ",\r\n";
 	}
 	wirelessinfo += "]";
+	return wirelessinfo;
+}
+
+String scan_network() {
+	DEBUG_PRINTLN(F("scan network"));
+	WiFi.mode(WIFI_STA);
+	WiFi.disconnect();
+	const String wirelessinfo = scan_results_json(WiFi.scanNetworks());
+	WiFi.scanDelete();
 	return wirelessinfo;
 }
 

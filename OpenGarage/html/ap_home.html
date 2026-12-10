@@ -52,7 +52,7 @@
             font-weight: 600;
             margin-bottom: 6px;
         }
-        input:not([type]),input[type="text"],input[type="password"] {
+        input:not([type]),input[type="text"],input[type="password"],select {
             width: 100%;
             padding: 10px;
             font-size: 16px;
@@ -64,7 +64,7 @@
             transition: border-color 0.2s, box-shadow 0.2s;
         }
 
-        input:not([type]):focus,input[type="text"]:focus,input[type="password"]:focus {
+        input:not([type]):focus,input[type="text"]:focus,input[type="password"]:focus,select:focus {
             border-color: var(--accent);
             box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 25%, transparent);
             outline: none;
@@ -89,36 +89,36 @@
             cursor: not-allowed;
         }
 
-        /* --- Responsive Table Container --- */
-        .table-container {
-            overflow-x: auto; /* Makes the container scrollable horizontally */
-            -webkit-overflow-scrolling: touch; /* Smooth scrolling on iOS */
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            margin-bottom: 25px;
+        /* --- WiFi network field with refresh --- */
+        .net-row {
+            display: flex;
+            gap: 8px;
         }
-
-        /* --- WiFi Network List Table --- */
-        #rd {
-            width: 100%;
-            border-collapse: collapse;
+        .net-row button {
+            width: 44px;
+            flex: none;
+            padding: 0;
+            font-size: 22px;
+            line-height: 1;
         }
-
-        #rd th, #rd td {
-            text-align: left;
-            padding: 10px 12px;
-            border-bottom: 1px solid var(--border);
-            white-space: nowrap; /* Prevents columns from wrapping */
-        }
-
-        #rd tr:last-child td {
-            border-bottom: none; /* remove border from the last row */
-        }
-
-        #rd th {
-            font-weight: 600;
+        .hint {
+            display: block;
+            font-size: 14px;
+            font-weight: normal;
             color: var(--muted);
-            background-color: color-mix(in oklab, var(--border) 20%, transparent);
+            margin-top: 4px;
+        }
+        hr {
+            border: none;
+            border-top: 1px solid var(--border);
+            margin: 24px 0;
+        }
+        #first_key h2 {
+            font-size: 1.3rem;
+            margin: 0 0 4px;
+        }
+        #first_key .hint {
+            margin: 0 0 14px;
         }
 
         /* --- Radio Button Styling --- */
@@ -190,7 +190,29 @@
             text-align: left;
             font-weight: 600;
             margin: 20px 0;
-            min-height: 20px;
+        }
+        #msg:empty {
+            display: none;
+        }
+        .inline-choice {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+        .inline-choice > label {
+            margin: 0;
+        }
+        .inline-choice span label {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin: 0 16px 0 0;
+            font-weight: normal;
+        }
+        #setup_time {
+            text-align: center;
+            font-size: 1.25rem;
+            font-weight: 700;
         }
     </style>
 </head>
@@ -201,42 +223,22 @@
     <p id="setup_time">Setup WiFi closes after 30 minutes.</p>
 
     <div id="setup_fields">
-    <div class="form-group">
-        <label>Available Networks</label>
-        <div class="table-container">
-            <table id='rd'>
-                <thead>
-                    <tr>
-                        <th>SSID</th>
-                        <th>Strength</th>
-                        <th>Power Level</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td colspan="3">(Scanning...)</td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-    </div>
-
-    <section id="first_key" hidden>
-        <h2>Choose your device key</h2>
-        <div class="form-group"><label for="new_key">New Device Key</label><input type="password" id="new_key" maxlength="64" autocomplete="new-password"></div>
-        <div class="form-group"><label for="confirm_key">Confirm Device Key</label><input type="password" id="confirm_key" maxlength="64" autocomplete="new-password"></div>
-        <p><button type="button" id="generate_key">Generate a Key</button></p>
-        <p><label><input type="checkbox" id="show_key"> Show key</label></p>
-        <p><button type="button" id="save_key">Save Device Key</button></p>
-    </section>
     <div id='div_input'>
         <div id="key_section" class="form-group" hidden>
             <label for="dkey">Existing Device Key</label>
             <input type="password" id="dkey" autocomplete="current-password">
         </div>
         <div class="form-group">
+            <label for="networks">WiFi Network</label>
+            <div class="net-row">
+                <select id="networks"><option value="">Scanning for networks…</option><option value="manual">Enter manually</option></select>
+                <button type="button" id="rescan" title="Refresh" aria-label="Refresh">&#x21BB;</button>
+            </div>
+            <span id="nets_status" class="hint">Detected Networks: scanning…</span>
+        </div>
+        <div id="manual_ssid" class="form-group" hidden>
             <label for="ssid">WiFi SSID</label>
-            <input type='text' id='ssid'>
+            <input type='text' id='ssid' maxlength='32' autocomplete='off'>
         </div>
         <div class="form-group">
             <label for="pass">WiFi Password</label>
@@ -264,7 +266,7 @@
             <label>Cloud Connection</label>
             <div class="radio-group">
                 <label><input type='radio' id='none' name='token' onclick='toggle_cld()' checked>No, configure later.</label>
-                <label><input type='radio' id='otc' name='token' onclick='toggle_cld()'>Use OpenThings Cloud (OTC) Token.</label>
+                <label><input type='radio' id='otc' name='token' onclick='toggle_cld()'>Use OTC token.</label>
             </div>
         </div>
 
@@ -273,9 +275,10 @@
                 <label for="auth">Token</label>
                 <input type='password' id='auth'>
             </div>
-            <div class="form-group">
-                <label for="otcm">Cloud Server</label><select id="otcm" onchange="toggle_cloud_custom()"><option value="0">Default</option><option value="1">Custom</option></select>
-                <label><input type="checkbox" id="nossl">Disable Secure WS</label>
+            <div class="form-group inline-choice">
+                <label>Server</label>
+                <span><label><input type="radio" name="otcm_choice" value="0" checked>Default</label><label><input type="radio" name="otcm_choice" value="1">Custom</label></span>
+                <input type="hidden" id="otcm" value="0">
             </div>
             <div class="form-group cloud_custom" hidden>
                 <label for="bdmn">Custom Server</label>
@@ -285,8 +288,20 @@
                 <label for="bprt">Custom Port</label>
                 <input type='text' id='bprt' value='443'>
             </div>
+            <div class="form-group">
+                <label><input type="checkbox" id="nossl"> Disable Secure WS</label>
+            </div>
         </div>
+        <section id="first_key" hidden>
+            <hr>
+            <h2>Set a Device Key</h2>
+            <p class="hint">(10–64 printable ASCII characters)</p>
+            <div class="form-group"><label for="new_key">New Device Key</label><input type="password" id="new_key" maxlength="64" autocomplete="new-password"></div>
+            <div class="form-group"><label for="confirm_key">Confirm Device Key</label><input type="password" id="confirm_key" maxlength="64" autocomplete="new-password"></div>
+            <p><label><input type="checkbox" id="show_key"> Show key</label></p>
+        </section>
     </div>
+    <hr>
 
     </div>
     <section id="handoff" hidden>
@@ -303,51 +318,20 @@
 
 <script>
 function id(s){return document.getElementById(s);}
-function sel(i){id('ssid').value=document.querySelector('input[name="ssids"][id="rd'+i+'"]').value;}
 function eval_cb(n){return id(n).checked;}
-function dis_config(x){let a = document.querySelectorAll('#div_input input');for(let e of a){e.disabled = x;}}
-function show_msg(s,c){id('msg').innerHTML='<font color='+c+'>'+s+'</font>';}
+function dis_config(x){let a = document.querySelectorAll('#div_input input, #div_input select, #div_input button');for(let e of a){e.disabled = x;}}
+function show_msg(s,c){id('msg').innerHTML=s?'<font color='+c+'>'+s+'</font>':'';}
 let checking=false, finished=false, attempts=0;
 var keyRequired = false;
-var setupReady = false;
 var setupKey = '';
 function showKeyState(required){
-  keyRequired=required;setupReady=required;
+  keyRequired=required;
   id('first_key').hidden=required;id('key_section').hidden=!required;
-  id('butt').disabled=!required || checking;
+  id('butt').disabled=checking;
 }
 function validNewKey(key){return /^[\x20-\x7e]{10,64}$/.test(key) && key[0]!==' ' && key[key.length-1]!==' ';}
 id('show_key').addEventListener('change',function(){
   id('new_key').type=id('confirm_key').type=this.checked?'text':'password';
-});
-id('generate_key').disabled=!(globalThis.crypto && globalThis.crypto.getRandomValues);
-id('generate_key').addEventListener('click',function(){
-  if(!globalThis.crypto || !globalThis.crypto.getRandomValues)return;
-  const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
-  const limit=256-(256%alphabet.length);let key='';const bytes=new Uint8Array(32);
-  while(key.length<20){globalThis.crypto.getRandomValues(bytes);for(const b of bytes){if(b<limit)key+=alphabet[b%alphabet.length];if(key.length===20)break;}}
-  id('new_key').value=id('confirm_key').value=key;
-  id('show_key').checked=true;id('new_key').type=id('confirm_key').type='text';
-  show_msg('Save this generated key somewhere safe, then select Save Device Key.','black');
-});
-id('save_key').addEventListener('click',async function(){
-  const key=id('new_key').value;
-  if(!validNewKey(key)){show_msg('Use 10–64 printable ASCII characters, without leading or trailing spaces.','red');return;}
-  if(key!==id('confirm_key').value){show_msg('The new keys do not match.','red');return;}
-  this.disabled=true;
-  try {
-    const response=await fetch('setup_key',{method:'POST',headers:{'Content-Type':'text/plain'},body:key,cache:'no-store'});
-    const jd=await response.json();
-    if(jd.result!==1){
-      if(jd.result===2){showKeyState(true);show_msg('A device key has already been set. Enter that key to continue, or hold the device button for more than 10 seconds to factory-reset.','red');}
-      else show_msg(setupError(jd),'red');
-      return;
-    }
-    id('dkey').value=key;setupKey=key;showKeyState(true);
-    id('new_key').value=id('confirm_key').value='';
-    show_msg('Device key saved. You can now configure WiFi.','green');
-  }catch(e){show_msg('Save could not be confirmed. Keep your chosen key and retry the same key.','red');}
-  finally{this.disabled=false;}
 });
 let setupSeconds=null;
 async function refreshSetupTime(){
@@ -364,19 +348,23 @@ function tickSetupTime(){
 setTimeout(refreshSetupTime,500);setInterval(refreshSetupTime,15000);setInterval(tickSetupTime,1000);
 function setupError(jd){
   if(jd.item==='setup_timeout')return 'Not enough setup time remains. Hold the device button for about 5 seconds to reopen setup after WiFi shuts off.';
-  if(jd.item==='key'){showKeyState(false);return 'Choose and save a device key before configuring WiFi.';}
+  if(jd.item==='key'){showKeyState(false);return 'Choose a device key and submit again.';}
   if(jd.result===2){keyRequired=true;id('key_section').hidden=false;return 'Check the existing device key and try again.';}
   return jd.item==='config'?'Settings are damaged. A physical factory reset is required.':jd.item==='save'?'Could not save settings. Please retry.':'Error code: '+jd.result;
 }
 <!--#include _cloud_endpoint.js-->
 bindCloudEndpointFields(id);
 function toggle_cloud_custom(){document.querySelectorAll('.cloud_custom').forEach(e=>{e.hidden=id('otcm').value!=='1';});}
+// The radios drive the hidden otcm field shared with _cloud_endpoint.js.
+document.querySelectorAll('input[name="otcm_choice"]').forEach(r=>r.addEventListener('change',function(){
+  id('otcm').value=this.value;toggle_cloud_custom();id('otcm').dispatchEvent(new Event('change'));
+}));
 function toggle_cld(){
   id('tb_cld').hidden=true;
   if(eval_cb('otc')) {id('tb_cld').hidden=false;toggle_cloud_custom();}
 }
-function allowRetry(message){
-  checking=false;id('setup_fields').hidden=false;id('check_wifi').hidden=false;id('butt').hidden=false;
+function allowRetry(message,canCheck=true){
+  checking=false;id('setup_fields').hidden=false;id('check_wifi').hidden=!canCheck;id('butt').hidden=false;
   id('butt').disabled=false;id('butt').textContent='Submit';
   dis_config(false);show_msg(message,'red');
 }
@@ -441,13 +429,14 @@ id('finish_setup').addEventListener('click',async function(){
     show_msg('Restart could not be confirmed. Try either address on your home WiFi. If setup WiFi is still active, you can retry here.','red');
   }finally{this.disabled=finished;}
 });
-function sf(){
+async function sf(){
+  if(checking)return;
   show_msg('','black');
-  if(!setupReady){show_msg('Choose and save a device key first.','red');return;}
   if(keyRequired && !id('dkey').value) {show_msg('Enter the existing device key first.','red');return;}
-  if(!id('ssid').value) {show_msg('WiFi SSID cannot be empty!','red');return;}
+  const ssid=selectedSsid();
+  if(!ssid) {show_msg('Select a WiFi network or enter one manually.','red');return;}
   var secv_val = document.querySelector('input[name="secv"]:checked').value;
-  var comm='cc?ssid='+encodeURIComponent(id('ssid').value)+'&pass='+encodeURIComponent(id('pass').value)+'&host='+encodeURIComponent(id('host').value)+'&secv='+secv_val;
+  var comm='cc?ssid='+encodeURIComponent(ssid)+'&pass='+encodeURIComponent(id('pass').value)+'&host='+encodeURIComponent(id('host').value)+'&secv='+secv_val;
   if(eval_cb('otc')){
     if(id('auth').value.length<32) {show_msg('Cloud token is too short!','red');return;}
     comm+='&cld=otc';
@@ -456,15 +445,41 @@ function sf(){
     comm+='&bdmn='+encodeURIComponent(id('bdmn').value);
     comm+='&bprt='+encodeURIComponent(id('bprt').value);
   }
-  setupKey = id('dkey').value;
-  comm += '&dkey='+encodeURIComponent(setupKey);
+  const key = id(keyRequired ? 'dkey' : 'new_key').value;
+  if(!keyRequired && !validNewKey(key)){
+    show_msg('Use 10–64 printable ASCII characters, without leading or trailing spaces.','red');
+    id('new_key').focus();return;
+  }
+  if(!keyRequired && key !== id('confirm_key').value){
+    show_msg('The new keys do not match.','red');id('confirm_key').focus();return;
+  }
   checking=true;id('check_wifi').hidden=true;id('butt').disabled=true;
   dis_config(true);
-  setupRequest(comm).then(jd=>{
+  if(!keyRequired){
+    show_msg('Saving device key…','gray');
+    try{
+      const jd=await setupRequest('setup_key',{method:'POST',headers:{'Content-Type':'text/plain'},body:key});
+      if(jd.result!==1){
+        if(jd.result===2)showKeyState(true);
+        allowRetry(jd.result===2?'A device key has already been set. Enter that key to continue.':setupError(jd),false);
+        return;
+      }
+      id('dkey').value=key;showKeyState(true);
+      id('new_key').value=id('confirm_key').value='';
+    }catch(e){
+      allowRetry('Saving the device key could not be confirmed. Submit again with the same key.',false);
+      return;
+    }
+  }
+  setupKey=key;
+  show_msg('Saving WiFi settings…','gray');
+  try{
+    const jd=await setupRequest(comm+'&dkey='+encodeURIComponent(setupKey));
     if(jd.result===1){checkConnection();return;}
-    allowRetry(setupError(jd));
-  }).catch(()=>allowRetry('WiFi settings could not be confirmed. Check the saved connection or submit again.'));
-
+    allowRetry(setupError(jd),jd.item!=='key');
+  }catch(e){
+    allowRetry('WiFi settings could not be confirmed. Check the saved connection or submit again.');
+  }
 }
 id('btn_autodetect').addEventListener('click', function() {
   if (keyRequired && !id('dkey').value) {show_msg('Enter the existing device key first.','red');return;}
@@ -517,54 +532,51 @@ id('btn_autodetect').addEventListener('click', function() {
     });
 });
 
-function loadSSIDs(){
-    var xhr=new XMLHttpRequest();
-  xhr.onreadystatechange=function() {
-    if(xhr.readyState==4 && xhr.status==200) {
-            var jd;
-            try {jd=JSON.parse(xhr.responseText);}catch(e){setTimeout(loadSSIDs,3000);return;}
-            showKeyState(jd.key_required === 1);
-            if (jd.has_swrx && jd.has_swrx == 1) {
-                id('secv_section').hidden = false;
-                if (typeof jd.secv !== 'undefined') {
-                    id('secv0').checked = false;
-                    if (jd.secv == 2) {
-                        id('secv2').checked = true;
-                    } else if (jd.secv == 1) {
-                        id('secv1').checked = true;
-                    } else {
-                        id('secv0').checked = true;
-                    }
-                }
-            }
-            var tableBody = document.querySelector("#rd tbody");
-            tableBody.innerHTML = '';
-            if (!jd || !jd.ssids || jd.ssids.length === 0) {
-                tableBody.innerHTML = "<tr><td colspan='3'>No networks found.</td></tr>";
-                return;
-            }
-            for(var i=0; i<jd.ssids.length; i++) {
-                var signalstrength = jd.rssis[i] > -71 ? 'Ok' : (jd.rssis[i] > -81 ? 'Weak' : 'Poor');
-                var row = tableBody.insertRow(-1);
-                var cell1 = row.insertCell(0);
-                var cell2 = row.insertCell(1);
-                var cell3 = row.insertCell(2);
-                var label=document.createElement('label');
-                label.style.cssText='display:flex; align-items:center; font-weight:normal; margin:0;';
-                var radio=document.createElement('input');
-                radio.name='ssids';radio.id='rd'+i;radio.type='radio';radio.value=jd.ssids[i];
-                radio.style.marginRight='8px';radio.onclick=function(){id('ssid').value=this.value;};
-                label.appendChild(radio);label.appendChild(document.createTextNode(jd.ssids[i]));
-                cell1.appendChild(label);
-                cell2.innerHTML = signalstrength;
-                cell3.innerHTML = "(" + jd.rssis[i] + " dBm)";
-            }
-    };
-  }
-  xhr.onloadend=function(){if(xhr.status!==200)setTimeout(loadSSIDs,3000);};
-  xhr.open('GET','js',true);xhr.timeout=5000;
-  xhr.send();
+let netNames=[];
+function selectedSsid(){
+  const v=id('networks').value;
+  return v==='manual'?id('ssid').value:v.startsWith('ap')?netNames[Number(v.slice(2))]||'':'';
 }
+function signalQuality(r){return r>-50?'excellent':r>-60?'good':r>-70?'fair':'poor';}
+function showNetworks(jd){
+  const best=new Map();
+  (jd.ssids||[]).forEach((name,i)=>{const r=Number(jd.rssis[i]);if(name && !(best.get(name)>=r))best.set(name,r);});
+  const list=id('networks'),previous=list.value==='manual'?'manual':selectedSsid();
+  const sorted=[...best].sort((a,b)=>b[1]-a[1]);
+  netNames=sorted.map(([name])=>name);
+  list.textContent='';
+  list.add(new Option(sorted.length?'Select a network':'No networks found',''));
+  sorted.forEach(([name,r],i)=>list.add(new Option(name+' ('+r+'dBm, '+signalQuality(r)+')','ap'+i)));
+  list.add(new Option('Enter manually','manual'));
+  const keep=previous==='manual'?'manual':previous?netNames.indexOf(previous):-1;
+  list.value=keep==='manual'?'manual':keep>=0?'ap'+keep:'';
+  id('manual_ssid').hidden=list.value!=='manual';
+  id('nets_status').textContent=sorted.length?'Detected Networks: '+sorted.length:'Detected Networks: none found';
+}
+id('networks').addEventListener('change',function(){
+  const manual=this.value==='manual';id('manual_ssid').hidden=!manual;
+  if(manual)id('ssid').focus();
+});
+let loaded=false;
+async function loadSSIDs(rescan){
+  let jd;
+  try{jd=await setupRequest('js'+(rescan?'?rescan=1':''));}catch(e){}
+  if(!jd || !Array.isArray(jd.ssids)){if(!loaded)setTimeout(loadSSIDs,3000);else{id('rescan').disabled=checking;id('nets_status').textContent='Could not refresh the network list.';}return;}
+  if(!loaded){
+    loaded=true;showKeyState(jd.key_required===1);
+    if(jd.has_swrx==1){
+      id('secv_section').hidden=false;
+      if(typeof jd.secv!=='undefined')id('secv'+(jd.secv==2?2:jd.secv==1?1:0)).checked=true;
+    }
+  }
+  if(jd.scanning){id('nets_status').textContent='Scanning for networks…';setTimeout(loadSSIDs,1500);return;}
+  showNetworks(jd);
+  if(rescan)id('nets_status').textContent=jd.scan_deferred?'WiFi connection attempt still in progress. Try refreshing again shortly.':'Could not start a new scan. Showing the previous list.';
+  id('rescan').disabled=checking;
+}
+id('rescan').addEventListener('click',function(){
+  this.disabled=true;id('nets_status').textContent='Scanning for networks…';loadSSIDs(true);
+});
 id('butt').disabled=true;
 setTimeout(loadSSIDs, 500);
 </script>

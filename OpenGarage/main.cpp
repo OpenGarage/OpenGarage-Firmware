@@ -85,6 +85,7 @@ static bool update_authorized = false, update_failed = false, update_started = f
 static bool update_file_seen = false;
 
 static String scanned_ssids;
+static bool ap_scan_running = false;
 static byte read_cnt = 0;
 static uint distance = 0;
 static byte sn2_value = 0;
@@ -400,6 +401,7 @@ void restart_in(uint32_t ms) {
 
 // Association is only a trial. Only the owner's Finish request commits station mode.
 static bool setup_trial_started=false;
+static uint32_t setup_trial_ms=0;
 static bool complete_ap_setup() {
 	og.options[OPTION_MOD].ival=OG_MOD_STA;
 	if (!og.options_save()) {
@@ -1421,9 +1423,25 @@ void on_ap_setup_status(const OTF::Request &, OTF::Response &res) {
 
 void on_ap_scan(const OTF::Request &req, OTF::Response &res) {
 	if(curr_mode == OG_MOD_STA) return;
-	// key_required is the final single-digit field in this cached scan response.
-	scanned_ssids.setCharAt(scanned_ssids.length()-2, og.options[OPTION_KSET].ival ? '1' : '0');
-	otf_send_json(res, scanned_ssids);
+	// rescan=1 starts a background scan; the cached list is kept until it completes.
+	// The core disconnects a station that is still joining, so never scan while a
+	// connection trial is pending or recent and not yet connected.
+	const bool trial_busy = og.state == OG_STATE_TRY_CONNECT ||
+		(setup_trial_started && WiFi.status() != WL_CONNECTED && uint32_t(millis() - setup_trial_ms) < 60000);
+	const bool rescan = !ap_scan_running && !setup_expired && req.getQueryParameter("rescan");
+	if(rescan && !trial_busy) ap_scan_running = WiFi.scanNetworks(true) == WIFI_SCAN_RUNNING;
+	String json = scanned_ssids;
+	json += F(",\"has_swrx\":");
+	json += og.has_swrx;
+	json += F(",\"secv\":");
+	json += og.options[OPTION_SECV].ival;
+	json += F(",\"scanning\":");
+	json += ap_scan_running ? 1 : 0;
+	if(rescan && trial_busy) json += F(",\"scan_deferred\":1");
+	json += F(",\"key_required\":");
+	json += og.options[OPTION_KSET].ival ? 1 : 0;
+	json += F("}");
+	otf_send_json(res, json);
 }
 
 void on_ap_change_config(const OTF::Request &req, OTF::Response &res) {
@@ -2494,6 +2512,14 @@ void do_loop() {
 
 	}
 	if(curr_mode==OG_MOD_AP && !setup_expired && og_setup::remaining(millis(),setup_started_ms)==0)setup_expired=true;
+	if(ap_scan_running) {
+		const int n = WiFi.scanComplete();
+		if(n != WIFI_SCAN_RUNNING) {
+			if(n >= 0) scanned_ssids = scan_results_json(n); // a failed scan keeps the previous list
+			WiFi.scanDelete();
+			ap_scan_running = false;
+		}
+	}
 	if(curr_mode==OG_MOD_AP && setup_expired && og.state!=OG_STATE_AP_EXPIRED && og.state!=OG_STATE_RESET && og.state!=OG_STATE_WAIT_RESTART) {
 		WiFi.mode(WIFI_OFF);dns->stop();updateServer->stop();
 		firmware_update.abort_upload();
@@ -2504,13 +2530,6 @@ void do_loop() {
 	case OG_STATE_INITIAL:
 		if(curr_mode == OG_MOD_AP) {
 			scanned_ssids = scan_network();
-			scanned_ssids += F(",\"has_swrx\":");
-			scanned_ssids += og.has_swrx;
-			scanned_ssids += F(",\"secv\":");
-			scanned_ssids += og.options[OPTION_SECV].ival;
-			scanned_ssids += F(",\"key_required\":");
-			scanned_ssids += og.options[OPTION_KSET].ival ? 1 : 0;
-			scanned_ssids += F("}");
 			String ap_ssid = get_ap_ssid();
 			setup_started_ms=millis();setup_expired=false;
 			start_network_ap(ap_ssid.c_str(), NULL);
@@ -2574,6 +2593,7 @@ void do_loop() {
 
 	case OG_STATE_TRY_CONNECT:
 		{
+			if(ap_scan_running) break; // start the trial once the setup scan completes
 			led_blink_ms = LED_SLOW_BLINK;
 			DEBUG_PRINT(F("Attempting to connect to SSID: "));
 			DEBUG_PRINTLN(og.options[OPTION_SSID].sval.c_str());
@@ -2583,7 +2603,7 @@ void do_loop() {
 
 			start_network_sta_with_ap(og.options[OPTION_SSID].sval.c_str(), og.options[OPTION_PASS].sval.c_str(), hostname);
 			og.config_ip();
-			setup_trial_started=true;
+			setup_trial_started=true;setup_trial_ms=millis();
 			og.state = OG_STATE_CONNECTED;
 			break;
 		}

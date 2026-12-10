@@ -54,6 +54,7 @@ void service_station_network(const char *ssid, const char *pass, bool critical_b
 #include "htmls.h"
 
 String scan_network();
+String scan_results_json(int n);
 void start_network_ap(const char *ssid, const char *pass);
 void start_network_sta(const char *ssid, const char *pass, const char *hostname = NULL);
 void start_network_sta_with_ap(const char *ssid, const char *pass, const char *hostname = NULL);

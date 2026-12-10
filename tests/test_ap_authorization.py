@@ -24,7 +24,6 @@ struct String:std::string {
  String& operator=(const char*p){assign(p?p:"");return *this;}
  String& operator+=(uint32_t n){append(std::to_string(n));return *this;}
  String& operator+=(const char*p){append(p);return *this;}
- void setCharAt(size_t n,char c){if(n<size())(*this)[n]=c;}
  bool reserve(size_t n){std::string::reserve(n);return true;}
  int toInt()const{return atoi(c_str());}
 };
@@ -42,7 +41,10 @@ struct Response {int result=0;String body;};
 }
 void otf_send_result(OTF::Response&r,int code,const char*){r.result=code;}
 void otf_send_json(OTF::Response&r,const String&j){r.body=j;}
-String scanned_ssids="{\"ssids\":[],\"key_required\":0}";
+String scanned_ssids="{\"ssids\":[],\"rssis\":[]";
+bool ap_scan_running=false;
+constexpr int WIFI_SCAN_RUNNING=-1;
+uint32_t setup_trial_ms=0,now_ms=0;uint32_t millis(){return now_ms;}
 int curr_mode=OG_MOD_AP,completions=0;
 bool setup_trial_started=false,setup_reboot_pending=false;
 namespace og_audio {enum class Tune {SETUP_SUCCESS};}
@@ -51,7 +53,7 @@ String station_mdns_name(){return "OG_AABBCC";}
 void append_json_escaped(String& out,const String& text){out.append(text);}
 uint8_t station_disconnect_reason=0;
 constexpr int WL_CONNECTED=3;
-struct {int link=WL_CONNECTED;int status(){return link;}uint32_t localIP(){return 123;}} WiFi;
+struct {int link=WL_CONNECTED,scans=0;int status(){return link;}uint32_t localIP(){return 123;}int scanNetworks(bool){++scans;return WIFI_SCAN_RUNNING;}} WiFi;
 '''+ '\n'.join(fn(n) for n in ['device_key_matches','verify_device_key','complete_ap_setup','setup_station_ip','on_ap_change_config','on_ap_try_connect','on_ap_finish','on_ap_set_key','on_ap_scan'])+r'''
 int main(){
  for(const char*key:{"opendoor","old weak key","old-\xc3\xa9"}) {
@@ -103,7 +105,20 @@ int main(){
  req.body="a valid new key";og.saves=false;on_ap_set_key(req,r);
  assert(r.result==HTML_UPLOAD_FAILED&&og.options[OPTION_KSET].ival==0&&og.options[OPTION_DKEY].sval=="opendoor");
  og.saves=true;on_ap_set_key(req,r);assert(r.result==HTML_SUCCESS&&og.options[OPTION_KSET].ival==1);
- on_ap_scan(req,r);assert(r.body=="{\"ssids\":[],\"key_required\":1}");
+ on_ap_scan(req,r);assert(r.body=="{\"ssids\":[],\"rssis\":[],\"has_swrx\":1,\"secv\":"+std::to_string(og.options[OPTION_SECV].ival)+",\"scanning\":0,\"key_required\":1}"&&WiFi.scans==0);
+ // Refresh starts one background scan and reports it until the loop completes it.
+ OTF::Request rescan;rescan.values["rescan"]="1";
+ on_ap_scan(rescan,r);assert(WiFi.scans==1&&r.body.find("\"scanning\":1")!=std::string::npos);
+ on_ap_scan(rescan,r);assert(WiFi.scans==1);ap_scan_running=false;
+ setup_expired=true;on_ap_scan(rescan,r);assert(WiFi.scans==1);setup_expired=false;
+ // A scan would disconnect a joining station: refuse it during a pending or recent unconnected trial.
+ og.state=OG_STATE_TRY_CONNECT;on_ap_scan(rescan,r);assert(WiFi.scans==1&&r.body.find("\"scan_deferred\":1")!=std::string::npos);
+ on_ap_scan(req,r);assert(r.body.find("scan_deferred")==std::string::npos);og.state=0;
+ setup_trial_started=true;setup_trial_ms=now_ms=1000;WiFi.link=0;
+ now_ms=60999;on_ap_scan(rescan,r);assert(WiFi.scans==1);
+ WiFi.link=WL_CONNECTED;on_ap_scan(rescan,r);assert(WiFi.scans==2);ap_scan_running=false;WiFi.link=0;
+ now_ms=61000;on_ap_scan(rescan,r);assert(WiFi.scans==3);ap_scan_running=false;
+ setup_trial_started=false;WiFi.link=WL_CONNECTED;
  int calls=og.calls;on_ap_set_key(req,r);assert(r.result==HTML_SUCCESS&&og.calls==calls);
  req.body="a different key";on_ap_set_key(req,r);assert(r.result==HTML_UNAUTHORIZED&&og.calls==calls);
  curr_mode=OG_MOD_STA;on_ap_set_key(req,r);assert(r.result==HTML_NOT_PERMITTED&&og.calls==calls);curr_mode=OG_MOD_AP;
