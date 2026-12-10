@@ -25,7 +25,7 @@ Both options provide door control and vehicle sensing. With compatible Security+
 
 **Home Assistant.** The [ESPHome firmware](https://github.com/OpenGarage/OpenGarage-ESPHome) exposes distance readings and lets you adjust detection thresholds directly in Home Assistant.
 
-**Apple Home.** The [HomeKit firmware](https://github.com/OpenGarage/OpenGarage-HomeKit) pairs directly with Apple Home without a bridge or cloud account. Use the Home app or Siri to check and control the door, and enable the optional Parking Space sensor to see vehicle occupancy. Remote access, automations, and notifications use a HomePod or Apple TV as a home hub. The first experimental release is in preparation.
+**Apple Home.** The [HomeKit firmware](https://github.com/OpenGarage/OpenGarage-HomeKit) pairs directly with Apple Home without a bridge or cloud account. Use the Home app or Siri to check and control the door, and enable the optional Parking Space sensor to see vehicle occupancy. Remote access, automations, and notifications use a HomePod or Apple TV as a home hub. The first experimental release, [v0.1.0](https://github.com/OpenGarage/OpenGarage-HomeKit/releases/tag/v0.1.0), is now available.
 
 ## OpenGarage's Built-in Web UI
 
