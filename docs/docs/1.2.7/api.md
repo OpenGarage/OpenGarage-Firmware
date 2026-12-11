@@ -22,6 +22,8 @@ Some error replies include an `item` field naming the rejected parameter or expl
 
 ---
 
+<div class="changed" markdown="1">
+
 #### What's New in This Firmware (1.2.7)
 
 * **Secure cloud connection.** The device can now connect to OTC using secure WebSocket. Devices upgraded from earlier firmware keep plain WebSocket, while new and factory-reset devices default to secure WebSocket. The new **Disable Secure WS** option (`nossl`) controls this. See [Cloud Connection](#10-cloud-connection).
@@ -29,10 +31,12 @@ Some error replies include an `item` field naming the rejected parameter or expl
 * **The device key is now required over OTC.** The OTC token alone no longer allows door control, changing settings, clearing the log or factory reset. Reading status, options and logs still needs no device key.
 * **Self-contained web interface.** All web interface files are now built into the firmware, so it no longer needs to load jQuery Mobile from the Internet. See [Built-in Web Interface](#16-built-in-web-interface).
 * **Security+ detection requires the device key.** The exception is first-use setup. See [Detect Security+ Protocol](#14-detect-security-protocol-ad).
-* **Commands accept POST as well as GET.** This applies to commands that change settings or trigger actions. With POST, send the parameters, including `dkey`, as a URL-encoded form in the request body. This keeps the device key out of the URL.
+* **Commands accept POST as well as GET.** This applies to commands that change settings or trigger actions (`/cc`, `/co`, `/clearlog`, `/resetall` and `/ad`). With POST, send the parameters, including `dkey`, as a URL-encoded form in the request body. This keeps the device key out of the URL.
 * **WiFi compatibility mode.** A new option (`wfg`) switches WiFi to 802.11g, for routers that have trouble with 802.11n.
 * **More diagnostics.** `/db?verbose=1` now reports crash history, storage, WiFi and secure WebSocket status.
 * **Security+ 2.0 saves its rolling code across restarts** and keeps the existing client ID.
+
+</div>
 
 <span class="hl">In the rest of this document, a green highlight or a green bar on the left marks what is new or changed in firmware 1.2.7.</span>
 
