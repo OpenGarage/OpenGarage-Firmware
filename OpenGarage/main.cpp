@@ -190,11 +190,12 @@ void otf_send_compressed_P(OTF::Response& res, const __FlashStringHelper* conten
 	DEBUG_PRINTLN(F(" bytes sent."));
 }
 
-// Station UI page with browser caching. `etag` is the page's quoted content ID from htmls.h: the
-// browser may reuse its copy for 5 minutes, then revalidates and gets a bodyless 304 while the page
-// is unchanged. A firmware update changes the ID; the UI also compares it with "ui" in /jc and
-// reloads itself. OTF lowercases header names. Its local server keeps If-None-Match only from the
-// OTF revision below onward; 0.2.6 dropped it, so only OTC-forwarded requests could revalidate.
+// Station UI page with browser caching. `etag` is the page's quoted content ID from htmls.h:
+// `no-cache` keeps the page cached while revalidating on each load, returning a bodyless 304 while
+// unchanged and immediately serving the new page after any upgrade or downgrade without a hard
+// refresh. The UI also compares the ID (or fwv on pre-1.2.7 firmware) with /jc to reload open tabs.
+// OTF lowercases header names. Its local server keeps If-None-Match only from the OTF revision
+// below onward; 0.2.6 dropped it, so only OTC-forwarded requests could revalidate.
 // Callers register these routes for GET only, so a 304 never answers another method.
 void otf_send_cached_page_P(const OTF::Request &req, OTF::Response &res, const __FlashStringHelper* content, size_t len, const __FlashStringHelper* etag) {
 	char tag[24];
@@ -204,7 +205,7 @@ void otf_send_cached_page_P(const OTF::Request &req, OTF::Response &res, const _
 	const bool unchanged = inm && etag_list_matches(inm, tag);
 	res.writeStatus(unchanged ? 304 : 200, unchanged ? F("Not Modified") : F("OK"));
 	res.writeHeader(F("ETag"), etag);
-	res.writeHeader(F("Cache-Control"), F("private, max-age=300"));
+	res.writeHeader(F("Cache-Control"), F("private, no-cache"));
 	res.writeHeader(F("Vary"), F("Accept-Encoding"));
 	res.writeHeader(F("Access-Control-Allow-Origin"), F("*"));
 	if (unchanged) {
@@ -1275,6 +1276,12 @@ void sta_change_options_main(const RequestParams &req, OTF::Response &res) {
         og.options[OPTION_OTCM].ival=custom?1:0;
         if(custom && !was_custom && !req.getQueryParameter("nossl"))og.options[OPTION_NOSSL].ival=1;
     }
+    // Keep legacy plain-WS defaults on disk while using the managed Default server, so downgrading to 1.2.6 connects cleanly.
+    if(!custom){
+        const auto legacy=og_cloud::endpoint(false,true,nullptr,0);
+        og.options[OPTION_BDMN].sval=legacy.host;
+        og.options[OPTION_BPRT].ival=legacy.port;
+    }
 
 	for (byte field : {byte(OPTION_AUTH), byte(OPTION_APWD), byte(OPTION_IFTT), byte(OPTION_MQPW)}) {
 		const String clear_name = String("clear_") + og.options[field].name;
@@ -1493,8 +1500,8 @@ void on_ap_change_config(const OTF::Request &req, OTF::Response &res) {
 			if(strcmp(cld, "otc")==0) {
 				char *bdmn = req.getQueryParameter("bdmn");
 				char *bprt = req.getQueryParameter("bprt");
-					og.options[OPTION_BDMN].sval=(bdmn==NULL||strlen(bdmn)==0)?DEFAULT_OTC_DMN:bdmn;
-					og.options[OPTION_BPRT].ival=(bprt==NULL||strlen(bprt)==0)?DEFAULT_OTC_PRT:String(bprt).toInt();
+					og.options[OPTION_BDMN].sval=(custom && bdmn!=NULL && strlen(bdmn)!=0)?bdmn:DEFAULT_OTC_DMN;
+					og.options[OPTION_BPRT].ival=(custom && bprt!=NULL && strlen(bprt)!=0)?String(bprt).toInt():DEFAULT_OTC_PRT;
 					og.options[OPTION_OTCM].ival=custom?1:0;
                     og.options[OPTION_NOSSL].ival=ns?ns[0]=='1':custom;
                     og.options[OPTION_CLD].ival = CLOUD_OTC;

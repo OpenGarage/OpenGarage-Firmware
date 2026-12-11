@@ -24,7 +24,7 @@
 #define _DEFINES_H
 
 /** Firmware version, hardware version, and maximal values */
-#define OG_FWV     127 // Firmware version: 127 means 1.2.7 (development)
+#define OG_FWV     127 // Firmware version: 127 means 1.2.7
 
 /** GPIO pins */
 #define PIN_RELAY  15 // NodeMCU D8. Relay for triggering door action (for non-Security+).

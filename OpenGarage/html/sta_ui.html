@@ -418,7 +418,8 @@ function show() {
       else if (jd.time_valid === 0) $('lbl_cld').textContent = 'OTC — waiting for time';
     }
     dev_name = jd.name; set_title();
-    if (jd.ui && jd.ui !== UI_ID) ui_changed(jd.ui);
+    const ui = jd.ui || (jd.fwv ? 'fw-' + jd.fwv : '');
+    if (ui && ui !== UI_ID) ui_changed(ui);
     $('lbl_click').textContent = jd.door >= 2 ? 'Toggle Door' : (jd.door ? 'Close Door' : 'Open Door');
     set_door_color(DOOR[jd.door] ? jd.door : -1);
     home_row('th', jd.temp !== undefined);
@@ -573,7 +574,8 @@ $('btn_submit').addEventListener('click', function(e) {
     comm += '&cld=2';
     if (($('auth').value.length && $('auth').value.length < 32) || (!$('auth').value.length && !saved_otc_token)) { show_msg('Cloud token is too short!'); return; }
   } else comm += '&cld=0';
-  bc('name'); bc('bdmn');
+  bc('name');
+  if (eval_cb('cld') && $('otcm').value === '1') { bc('bdmn'); bc('bprt'); }
   for (const field of ['auth', 'iftt', 'apwd', 'mqpw']) {
     if ($('clear_' + field).checked) comm += '&clear_' + field + '=1';
     else if ($(field).value.length) bc(field);
@@ -582,7 +584,7 @@ $('btn_submit').addEventListener('click', function(e) {
   comm += '&mqen=' + eval_cb('mqen');
   bc('smtp'); bc('send'); bc('recp'); bc('sprt');
   comm += '&emen=' + eval_cb('emen');
-  bc('bprt'); bc('ntp1'); bc('host');
+  bc('ntp1'); bc('host');
   if ($('cb_key').checked) {
     if ($('nkey').value !== okey.value && !validNewDeviceKey($('nkey').value)) { show_msg('Use 10–64 printable ASCII characters, without leading or trailing spaces.'); return; }
     if ($('nkey').value !== $('ckey').value) { show_msg('The new keys do not match.'); return; }

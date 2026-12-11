@@ -442,8 +442,10 @@ async function sf(){
     comm+='&cld=otc';
     comm+='&auth='+encodeURIComponent(id('auth').value);
     comm+='&otcm='+encodeURIComponent(id('otcm').value)+'&nossl='+Number(eval_cb('nossl'));
-    comm+='&bdmn='+encodeURIComponent(id('bdmn').value);
-    comm+='&bprt='+encodeURIComponent(id('bprt').value);
+    if(id('otcm').value==='1'){
+      comm+='&bdmn='+encodeURIComponent(id('bdmn').value);
+      comm+='&bprt='+encodeURIComponent(id('bprt').value);
+    }
   }
   const key = id(keyRequired ? 'dkey' : 'new_key').value;
   if(!keyRequired && !validNewKey(key)){

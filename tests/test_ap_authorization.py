@@ -127,6 +127,20 @@ int main(){
  wifiOnly.values["ssid"]="wifi-only";wifiOnly.values["cld"]="none";
  wifiOnly.values["otcm"]="1";wifiOnly.values["bdmn"]="http://bad hidden value";wifiOnly.values["bprt"]="bad";
  on_ap_change_config(wifiOnly,r);assert(r.result==HTML_SUCCESS&&og.calls==1);
+ // Default OTC setup keeps legacy ws.cloud.openthings.io:80 on disk so downgrading to 1.2.6 connects cleanly.
+ og.calls=0;OTF::Request defaultOtc;defaultOtc.values["dkey"]=og.options[OPTION_DKEY].sval;
+ defaultOtc.values["ssid"]="home-wifi";defaultOtc.values["cld"]="otc";
+ defaultOtc.values["auth"]=std::string(32,'a');defaultOtc.values["otcm"]="0";defaultOtc.values["nossl"]="0";
+ defaultOtc.values["bdmn"]="ws.openthings.io";defaultOtc.values["bprt"]="443";
+ on_ap_change_config(defaultOtc,r);
+ assert(r.result==HTML_SUCCESS&&og.calls==1&&og.options[OPTION_OTCM].ival==0&&og.options[OPTION_NOSSL].ival==0);
+ assert(og.options[OPTION_BDMN].sval==DEFAULT_OTC_DMN&&og.options[OPTION_BPRT].ival==DEFAULT_OTC_PRT);
+ // Custom OTC setup saves the explicit custom endpoint.
+ og.calls=0;OTF::Request customOtc=defaultOtc;customOtc.values["otcm"]="1";
+ customOtc.values["bdmn"]="custom.example";customOtc.values["bprt"]="8443";
+ on_ap_change_config(customOtc,r);
+ assert(r.result==HTML_SUCCESS&&og.calls==1&&og.options[OPTION_OTCM].ival==1&&og.options[OPTION_NOSSL].ival==0);
+ assert(og.options[OPTION_BDMN].sval=="custom.example"&&og.options[OPTION_BPRT].ival==8443);
  // A corrupt configuration is never first-use authorization.
  og.config_locked=true;og.calls=completions=0;r={};
  on_ap_change_config(req,r);assert(r.result==HTML_NOT_PERMITTED&&og.calls==0);
