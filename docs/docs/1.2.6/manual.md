@@ -15,6 +15,9 @@ OpenGarage is a fully open-source product. Hardware and software details are all
 
 Home Assistant supports the stock firmware through its built-in OpenGarage integration. For additional Security+ controls in Home Assistant, see the alternative [ESPHome-based OpenGarage firmware](https://github.com/OpenGarage/OpenGarage-ESPHome). Both options are described in [Step 6](#step-6-browser-mobile-app-and-home-assistant-integration).
 
+### Using Apple Home?
+
+For native Apple Home support, use the alternative [HomeKit firmware](https://github.com/OpenGarage/OpenGarage-HomeKit). Installing it replaces the stock firmware.
 
 <hr class="double">
 

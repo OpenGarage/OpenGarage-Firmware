@@ -5,7 +5,7 @@ OpenThings Cloud (OTC) lets you access OpenGarage remotely without router port f
 OTC is available in **stock firmware 1.2.0 and later**. You do not need it for local access or the Home Assistant integration. The alternative ESPHome firmware uses Home Assistant for remote access, and the alternative HomeKit firmware uses an Apple home hub; neither uses OTC.
 
 !!! warning
-    Treat your OTC token as a password. It grants remote access to the controller, including most settings and controls. Keep it private.
+    Treat your OTC token as a password. It can potentially grant remote access to the controller. Keep it private.
 
 ## Step 1: Create an OTC Token
 
@@ -23,16 +23,21 @@ OTC is available in **stock firmware 1.2.0 and later**. You do not need it for l
 1. Open your OpenGarage's local IP address in a browser.
 2. Go to **Options** → **Integration** and check **Enable OTC Cloud Connection**.
     * *On older firmware, enable cloud connection and select **OTC**.*
-3. Paste the token into **Cloud Token**. Leave the default **Cloud Server** as `ws.cloud.openthings.io` and **Cloud Port** as `80`, unless you use your own OTC server.
+3. Paste the token into **Cloud Token**.
+    * Leave **Cloud Server** as **Default**, unless you use your own OTC server.
+    * *On older firmware, the default **Cloud Server** is `ws.cloud.openthings.io` and **Cloud Port** is `80`.*
+    * **Disable Secure WS** *(firmware 1.2.7 and later)*: leave this unchecked to use secure WebSocket, which encrypts the device's connection to the cloud (recommended).
 4. Enter your **Device Key**, submit the changes, and reboot OpenGarage.
 
-![OpenGarage OTC settings](../1.2.6/screenshots/otc-settings.png){ .img-border .img-center .guide-screenshot width="350" }
+![OpenGarage OTC settings](../1.2.7/screenshots/otc-settings.png){ .img-border .img-center .guide-screenshot width="350" }
 
 After rebooting, check **Cloud** on the homepage:
 
-* **OTC (connected)**: Ready for remote access.
+* **OTC (connected)** or **OTC secure (connected)**: Ready for remote access.
 * **OTC (connecting...)**: Wait and check again.
 * **OTC (disconnected)**: Check the Internet connection, token, server and port. After an extended outage, reconnection can take several minutes.
+* **OTC — waiting for time**: Secure WebSocket needs the current time from the Internet. If this does not go away, check that your network allows NTP, or set an **NTP Server** in **Options** → **Advanced**.
+* **OTC — secure connection unavailable**: Wait and check again. If you use your own OTC server, check that it supports secure WebSocket.
 * **None**: Cloud access is disabled.
 
 On firmware 1.2.6 and later, the token field is blank when you reopen Options. Leave it blank to keep the saved token.
@@ -40,6 +45,8 @@ On firmware 1.2.6 and later, the token field is blank when you reopen Options. L
 ---
 
 ## Step 3: Access OpenGarage Remotely
+
+On firmware 1.2.7 and later, you also need your **Device Key** to control the door and change settings remotely.
 
 **<u>OpenGarage Web App</u>.** Open the [OpenGarage Web app](https://raysfiles.com/og/og_devices.html), click **Add**, and add a device using its OTC token. You can manage multiple devices and open the selected device's built-in homepage for settings and logs.
 

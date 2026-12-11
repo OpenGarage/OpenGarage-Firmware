@@ -102,7 +102,7 @@ We have a [detailed blog post](https://opensprinkler.com/introducing-opengarage-
 3. **Router compatibility checklist:**
     * **2.4 GHz only:** The controller's ESP8266 chip is compatible with 2.4 GHz only. Make sure your router has 2.4 GHz enabled and uses a different SSID than 5 GHz.
     * **Security:** Use **WPA2-PSK (AES)** or WPA2/WPA mixed. **Avoid WPA3-only** and **Enterprise**.
-    * **Radio mode:** Set 2.4 GHz to Wi-Fi mode to **b/g/n (no ax)**.
+    * **Radio mode:** Set 2.4 GHz Wi-Fi mode to **b/g/n (no ax)**.
     * **Channeling:** **20 MHz** width; prefer channels **1/6/11**.
     * **Band steering:** **Disable** band steering / Smart Connect.
     * **PMF/802.11w** (if applicable): Set to **Optional (not Required)**.
@@ -111,6 +111,7 @@ We have a [detailed blog post](https://opensprinkler.com/introducing-opengarage-
     * Ensure the controller isn’t blocked by firewall rules.
 4. **Additional troubleshooting:** If problems persist, there may be an ad-hoc compatibility issue between ESP8266 and your router. Try:
     * A different WiFi network (e.g. your phone's 2.4 GHz hotspot) to see if it works.
+    * Turn on **WiFi compatibility mode (802.11g)** in **Options** → **Advanced** (firmware 1.2.7 and later), if the device can connect but has trouble staying connected.
     * Look up your router model + `ESP8266` for known issues and fixes. For example, if your router is Asus BE7200, search (or use generative AI) `ESP8266 issues Asus BE7200`.
 
 **Q: Can I still use Blynk?**

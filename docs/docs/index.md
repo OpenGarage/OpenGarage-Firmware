@@ -29,9 +29,8 @@ Both options below provide door control and vehicle sensing. With compatible Sec
 
 ## OpenGarage's Built-in Web UI
 
-![AP homepage](1.2.6/screenshots/1_wifi.png){width="220"} ![Homepage](1.2.6/screenshots/2_home.png){width="220"} ![Log](1.2.4/screenshots/3_log.jpg){width="220"}
-![Basic Options](1.2.6/screenshots/4_options_basic.png){width="220"} ![Integration](1.2.6/screenshots/5_options_integration.png){width="220"} ![Advanced Options](1.2.6/screenshots/6_options_advanced.png){width="220"}
-![Firmware Update](1.2.4/screenshots/7_update.jpg){width="220"} ![Webapp](1.2.4/screenshots/9_webapp.jpg){width="220"}
+![AP homepage](1.2.7/screenshots/gallery/1_wifi.png){width="220" style="vertical-align:top;margin-bottom:6px"} ![Homepage](1.2.7/screenshots/gallery/2_home.png){width="220" style="vertical-align:top;margin-bottom:6px"} ![Log](1.2.7/screenshots/gallery/3_log.png){width="220" style="vertical-align:top;margin-bottom:6px"}
+![Basic Options](1.2.7/screenshots/gallery/4_options_basic.png){width="220" style="vertical-align:top;margin-bottom:6px"} ![Integration](1.2.7/screenshots/gallery/5_options_integration.png){width="220" style="vertical-align:top;margin-bottom:6px"} ![Advanced Options](1.2.7/screenshots/gallery/6_options_advanced.png){width="220" style="vertical-align:top;margin-bottom:6px"}
 
 ---
 

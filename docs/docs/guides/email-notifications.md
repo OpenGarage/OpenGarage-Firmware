@@ -92,3 +92,5 @@ Set a recognizable **Device Name** in **Options** → **Basic**. This name appea
 Enter your **Device Key** and submit the changes. To test, observe a normal door opening or closing and check the recipient's inbox and spam folder.
 
 **<u>Notes</u>.** The notification-event and Device Name settings also apply to MQTT and IFTTT notifications when those services are enabled. Multiple OpenGarage devices can share the same email settings as long as their combined sending rate stays within the provider's limits. You can also use a separate sender account for each device while keeping the same recipient address.
+
+On firmware 1.2.7 and later, if you use OTC with secure WebSocket, it is normal for the cloud to briefly disconnect while an email is being sent.
