@@ -77,6 +77,15 @@ table td {
   color: #A04020;
   font-size: 85%;
 }
+/* New or changed block in an API reference: one continuous bar, no fill. */
+.changed {
+  border-left: 4px solid #4caf50;
+  padding-left: 16px;
+  margin: 0 0 24px;
+}
+.changed > :last-child {
+  margin-bottom: 0;
+}
 .rst-content .hl code {
   background-color: transparent;
 }

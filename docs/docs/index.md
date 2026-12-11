@@ -17,15 +17,15 @@ For official firmware release notes, visit the [OpenGarage Firmware Releases](ht
 
 ## Latest Firmware
 
-**OpenGarage stock firmware 1.2.6.** See the [firmware update instructions](#firmware-update-instructions).
+**OpenGarage stock firmware 1.2.7.** See the [firmware update instructions](#firmware-update-instructions).
 
 ## Alternative Firmware
 
-Both options provide door control and vehicle sensing. With compatible Security+ hardware and openers, both also support the opener light, remote lock, and obstruction reporting.
+Both options below provide door control and vehicle sensing. With compatible Security+ hardware and openers, both also support the opener light, remote lock, and obstruction reporting.
 
-**Home Assistant.** The [ESPHome firmware](https://github.com/OpenGarage/OpenGarage-ESPHome) exposes distance readings and lets you adjust detection thresholds directly in Home Assistant.
+**Home Assistant.** The [ESPHome firmware](https://github.com/OpenGarage/OpenGarage-ESPHome) provides native support for Home Assistant. It connects locally over an encrypted connection, without an MQTT broker or cloud account.
 
-**Apple Home.** The [HomeKit firmware](https://github.com/OpenGarage/OpenGarage-HomeKit) pairs directly with Apple Home without a bridge or cloud account. Use the Home app or Siri to check and control the door, and enable the optional Parking Space sensor to see vehicle occupancy. Remote access, automations, and notifications use a HomePod or Apple TV as a home hub. The first experimental release, [v0.1.0](https://github.com/OpenGarage/OpenGarage-HomeKit/releases/tag/v0.1.0), is now available.
+**Apple Home.** The [HomeKit firmware](https://github.com/OpenGarage/OpenGarage-HomeKit) provides native support for Apple Home, without a bridge or cloud account. An Apple TV or HomePod can serve as a home hub for remote access, automations, and notifications.
 
 ## OpenGarage's Built-in Web UI
 
@@ -66,16 +66,16 @@ Open your OpenGarage's homepage and click **Firmware Update** at the bottom.
 
 ### One-Click Firmware Update
 
-One-click update is available from **firmware 1.2.6**. Your browser needs Internet access to download the release. If you are running an older firmware, use the Manual Firmware Update method below for the first upgrade.
+One-click update is available from **firmware 1.2.6**. Your browser needs Internet access to download the release. If you are running an older firmware, use [Manual Firmware Update](#manual-firmware-update) below for the first upgrade.
 
 1. Enter your **Device Key** on the update page.
 2. Under **One-Click Firmware Update**, select a firmware release. Click **Release Notes** to read about its changes.
 3. Click **Install Update** and confirm. The browser downloads and checks the firmware, then uploads it to OpenGarage.
 4. Wait for the success message and automatic restart, then use **Back to OpenGarage**.
 
-### Manual Firmware Upload
+### Manual Firmware Update
 
-If one-click update is unavailable or does not work, use Manual Firmware Upload.
+If one-click update is unavailable or does not work, update manually.
 
 1. [Download a firmware file](#list-of-opengarage-firmwares) (e.g. `og_x.x.x.bin`, where `x.x.x` is the firmware version).
 2. On the Firmware Update page, enter your **Device Key** and select the downloaded `.bin` file.
@@ -87,7 +87,7 @@ If one-click update is unavailable or does not work, use Manual Firmware Upload.
 * **Firmware Corruption**: If the firmware upload fails and the device no longer boots, you'll need to re-flash the firmware using a [USB-serial programmer](https://opensprinkler.com/product/usb-programmer/).
 * **Flash Memory Requirement**: Early OpenGarage units (v1.0, v1.1, v1.2, made before 2018) have only 2MB of flash memory. These cannot be upgraded to firmware 1.2.0 or later, which require 4MB. All newer versions (v1.3 and above) include 4MB flash and support the latest firmware.
 * **Checking Flash Size**: If you are unsure how much flash memory is available on your OpenGarage, you can first update to firmware 1.1.3. After the update, open a browser and go to `http://<your_og_ip>/db`. This will display a JSON string. Look for the `flash_size` value: if it's `4194304`, you have 4MB of flash and can upgrade. If it is `2097152`, your device is not upgradeable to firmware 1.2.0 and beyond.
-* **Factory Reset Warning**: Upgrading from an early firmware to version 1.2.0 will **erase all settings** due to changes in the flash memory layout. Be sure to write down your configuration before proceeding.
+* **Factory Reset Warning**: Upgrading from firmware older than 1.2.0 to version 1.2.0 or later will **erase all settings** due to changes in the flash memory layout. Be sure to write down your configuration before proceeding.
 
 ---
 
@@ -97,7 +97,8 @@ The release notes of each firmware can be found on [GitHub](https://github.com/O
 
 | Download | SHA-256 | Documentation |
 |:---------|:--------|:--------------|
-| [**`1.2.6.bin`**](assets/bins/og_1.2.6.bin) | [Checksum](assets/bins/og_1.2.6.bin.sha256) | [[Manual](1.2.6/manual.md)], [[API](1.2.6/api.md)] |
+| [**`1.2.7.bin`**](assets/bins/og_1.2.7.bin) | [Checksum](assets/bins/og_1.2.7.bin.sha256) | [[Manual](1.2.7/manual.md)], [[API](1.2.7/api.md)] |
+| [`1.2.6.bin`](assets/bins/og_1.2.6.bin) | [Checksum](assets/bins/og_1.2.6.bin.sha256) | [[Manual](1.2.6/manual.md)], [[API](1.2.6/api.md)] |
 | [`1.2.5.bin`](assets/bins/og_1.2.5.bin) | [Checksum](assets/bins/og_1.2.5.bin.sha256) | [[Manual](1.2.5/manual.md)], [[API](1.2.5/api.md)] |
 | [`1.2.4.bin`](assets/bins/og_1.2.4.bin) | [Checksum](assets/bins/og_1.2.4.bin.sha256) | [[Manual](1.2.4/manual.md)], [[API](1.2.4/api.md)] |
 | [`1.2.3.bin`](assets/bins/og_1.2.3.bin) | | [Archive](archive.md) |
@@ -115,7 +116,7 @@ The release notes of each firmware can be found on [GitHub](https://github.com/O
 | [`1.0.4.bin`](assets/bins/og_1.0.4.bin) | | [Archive](archive.md) |
 | [`1.0.3.bin`](assets/bins/og_1.0.3.bin) | | |
 
-<br>To verify a downloaded firmware, save its `.bin` and checksum files in the same folder, then run `sha256sum -c og_1.2.6.bin.sha256` (or substitute the version you downloaded).
+<br>To verify a downloaded firmware, save its `.bin` and checksum files in the same folder, then run `sha256sum -c og_1.2.7.bin.sha256` (or substitute the version you downloaded).
 
 
 
