@@ -48,7 +48,14 @@
                 <li class="toctree-l1"><a class="reference internal" href="../../faq/">FAQ</a>
                 </li>
               </ul>
-              <p class="caption"><span class="caption-text">Firmware v1.2.6 <span class="nav-new-badge" aria-label="New">NEW</span></span></p>
+              <p class="caption"><span class="caption-text">Firmware v1.2.7 <span class="nav-new-badge" aria-label="New">NEW</span></span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../../1.2.7/manual/">User Manual</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../1.2.7/api/">API Reference</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Firmware v1.2.6</span></p>
               <ul>
                   <li class="toctree-l1"><a class="reference internal" href="../../1.2.6/manual/">User Manual</a>
                   </li>
@@ -61,7 +68,9 @@
     <ul class="current">
     <li class="toctree-l2"><a class="reference internal" href="#whats-new-in-firmware-125">What's New in Firmware 1.2.5?</a>
     </li>
-    <li class="toctree-l2"><a class="reference internal" href="#using-home-assistant">Using Home Assistant</a>
+    <li class="toctree-l2"><a class="reference internal" href="#using-home-assistant">Using Home Assistant?</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#using-apple-home">Using Apple Home?</a>
     </li>
     <li class="toctree-l2"><a class="reference internal" href="#hardware-setup">Hardware Setup</a>
         <ul>
@@ -168,8 +177,10 @@
 <li>Smoother audible warnings and distinct startup tunes for AP mode and station mode.</li>
 </ul>
 <p><strong>NOTE</strong>: This firmware reserves <code>G05</code> for Security+ protocol, so it's no longer available for sensors. <code>G04</code> is a shared pin that can be assigned as either a switch sensor or a temperature/humidity sensor, but <strong>not both simultaneously</strong>.</p>
-<h3 id="using-home-assistant">Using Home Assistant</h3>
+<h3 id="using-home-assistant">Using Home Assistant?</h3>
 <p>Home Assistant supports the stock firmware through its built-in OpenGarage integration. For additional Security+ controls in Home Assistant, see the alternative <a href="https://github.com/OpenGarage/OpenGarage-ESPHome">ESPHome-based OpenGarage firmware</a>. Both options are described in <a href="#step-6-browser-mobile-app-and-home-assistant-integration">Step 6</a>.</p>
+<h3 id="using-apple-home">Using Apple Home?</h3>
+<p>For native Apple Home support, use the alternative <a href="https://github.com/OpenGarage/OpenGarage-HomeKit">HomeKit firmware</a>. Installing it replaces the stock firmware.</p>
 <hr class="double">
 
 <h3 id="hardware-setup">Hardware Setup</h3>

@@ -48,7 +48,14 @@
                 <li class="toctree-l1"><a class="reference internal" href="../../faq/">FAQ</a>
                 </li>
               </ul>
-              <p class="caption"><span class="caption-text">Firmware v1.2.6 <span class="nav-new-badge" aria-label="New">NEW</span></span></p>
+              <p class="caption"><span class="caption-text">Firmware v1.2.7 <span class="nav-new-badge" aria-label="New">NEW</span></span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../../1.2.7/manual/">User Manual</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../1.2.7/api/">API Reference</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Firmware v1.2.6</span></p>
               <ul>
                   <li class="toctree-l1"><a class="reference internal" href="../../1.2.6/manual/">User Manual</a>
                   </li>
@@ -215,6 +222,7 @@
 <p>Set a recognizable <strong>Device Name</strong> in <strong>Options</strong> → <strong>Basic</strong>. This name appears in notification messages and helps identify the sender when you have multiple OpenGarage devices.</p>
 <p>Enter your <strong>Device Key</strong> and submit the changes. To test, observe a normal door opening or closing and check the recipient's inbox and spam folder.</p>
 <p><strong><u>Notes</u>.</strong> The notification-event and Device Name settings also apply to MQTT and IFTTT notifications when those services are enabled. Multiple OpenGarage devices can share the same email settings as long as their combined sending rate stays within the provider's limits. You can also use a separate sender account for each device while keeping the same recipient address.</p>
+<p>On firmware 1.2.7 and later, if you use OTC with secure WebSocket, it is normal for the cloud to briefly disconnect while an email is being sent.</p>
               
             </div>
           </div><footer>

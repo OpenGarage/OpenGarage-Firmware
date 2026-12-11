@@ -77,6 +77,30 @@ table td {
   color: #A04020;
   font-size: 85%;
 }
+/* New or changed block in an API reference: one continuous bar, no fill. */
+.changed {
+  border-left: 4px solid #4caf50;
+  padding-left: 16px;
+  margin: 0 0 24px;
+}
+.changed > :last-child {
+  margin-bottom: 0;
+}
+/* Leave a gap below every table; ignore a <br> added after one for the same purpose. */
+.rst-content table {
+  margin-bottom: 24px;
+}
+.rst-content table + p > br:first-child {
+  display: none;
+}
+/* Parameter table: first column only as wide as needed; long names wrap at <wbr>. */
+.fit-names table th:first-child,
+.fit-names table td:first-child {
+  width: 1%;
+}
+.fit-names td:first-child code {
+  white-space: normal;
+}
 .rst-content .hl code {
   background-color: transparent;
 }
@@ -118,4 +142,16 @@ ul > li {
 .guide-screenshot {
   margin-top: 1rem;
   margin-bottom: 1.5rem;
+}
+
+/* Small UI icon within a sentence. */
+.inline-icon {
+  width: 1.2em;
+  height: 1.2em;
+  vertical-align: -0.2em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }

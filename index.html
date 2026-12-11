@@ -47,7 +47,7 @@
     </li>
     <li class="toctree-l2"><a class="reference internal" href="#latest-firmware">Latest Firmware</a>
     </li>
-    <li class="toctree-l2"><a class="reference internal" href="#using-home-assistant">Using Home Assistant?</a>
+    <li class="toctree-l2"><a class="reference internal" href="#alternative-firmware">Alternative Firmware</a>
     </li>
     <li class="toctree-l2"><a class="reference internal" href="#opengarages-built-in-web-ui">OpenGarage's Built-in Web UI</a>
     </li>
@@ -65,7 +65,7 @@
         <ul>
     <li class="toctree-l3"><a class="reference internal" href="#one-click-firmware-update">One-Click Firmware Update</a>
     </li>
-    <li class="toctree-l3"><a class="reference internal" href="#manual-firmware-upload">Manual Firmware Upload</a>
+    <li class="toctree-l3"><a class="reference internal" href="#manual-firmware-update">Manual Firmware Update</a>
     </li>
     <li class="toctree-l3"><a class="reference internal" href="#troubleshooting">Troubleshooting</a>
     </li>
@@ -80,7 +80,14 @@
                 <li class="toctree-l1"><a class="reference internal" href="faq/">FAQ</a>
                 </li>
               </ul>
-              <p class="caption"><span class="caption-text">Firmware v1.2.6 <span class="nav-new-badge" aria-label="New">NEW</span></span></p>
+              <p class="caption"><span class="caption-text">Firmware v1.2.7 <span class="nav-new-badge" aria-label="New">NEW</span></span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="1.2.7/manual/">User Manual</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="1.2.7/api/">API Reference</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Firmware v1.2.6</span></p>
               <ul>
                   <li class="toctree-l1"><a class="reference internal" href="1.2.6/manual/">User Manual</a>
                   </li>
@@ -151,13 +158,14 @@
 </li>
 </ul>
 <h2 id="latest-firmware">Latest Firmware</h2>
-<p><strong>OpenGarage stock firmware 1.2.6.</strong> See the <a href="#firmware-update-instructions">firmware update instructions</a>.</p>
-<h2 id="using-home-assistant">Using Home Assistant?</h2>
-<p>The alternative <a href="https://github.com/OpenGarage/OpenGarage-ESPHome">ESPHome-based OpenGarage firmware</a> provides native Home Assistant integration, including door controls, distance and vehicle sensing, editable thresholds, and—on compatible Security+ hardware/openers—opener light, remote lock and reported obstruction status.</p>
+<p><strong>OpenGarage stock firmware 1.2.7.</strong> See the <a href="#firmware-update-instructions">firmware update instructions</a>.</p>
+<h2 id="alternative-firmware">Alternative Firmware</h2>
+<p>Both options below provide door control and vehicle sensing. With compatible Security+ hardware and openers, both also support the opener light, remote lock, and obstruction reporting.</p>
+<p><strong>Home Assistant.</strong> The <a href="https://github.com/OpenGarage/OpenGarage-ESPHome">ESPHome firmware</a> provides native support for Home Assistant. It connects locally over an encrypted connection, without an MQTT broker or cloud account.</p>
+<p><strong>Apple Home.</strong> The <a href="https://github.com/OpenGarage/OpenGarage-HomeKit">HomeKit firmware</a> provides native support for Apple Home, without a bridge or cloud account. An Apple TV or HomePod can serve as a home hub for remote access, automations, and notifications.</p>
 <h2 id="opengarages-built-in-web-ui">OpenGarage's Built-in Web UI</h2>
-<p><img alt="AP homepage" src="1.2.6/screenshots/1_wifi.png" width="220" /> <img alt="Homepage" src="1.2.6/screenshots/2_home.png" width="220" /> <img alt="Log" src="1.2.4/screenshots/3_log.jpg" width="220" />
-<img alt="Basic Options" src="1.2.6/screenshots/4_options_basic.png" width="220" /> <img alt="Integration" src="1.2.6/screenshots/5_options_integration.png" width="220" /> <img alt="Advanced Options" src="1.2.6/screenshots/6_options_advanced.png" width="220" />
-<img alt="Firmware Update" src="1.2.4/screenshots/7_update.jpg" width="220" /> <img alt="Webapp" src="1.2.4/screenshots/9_webapp.jpg" width="220" /></p>
+<p><img alt="AP homepage" src="1.2.7/screenshots/gallery/1_wifi.png" style="vertical-align:top;margin-bottom:6px" width="220" /> <img alt="Homepage" src="1.2.7/screenshots/gallery/2_home.png" style="vertical-align:top;margin-bottom:6px" width="220" /> <img alt="Log" src="1.2.7/screenshots/gallery/3_log.png" style="vertical-align:top;margin-bottom:6px" width="220" />
+<img alt="Basic Options" src="1.2.7/screenshots/gallery/4_options_basic.png" style="vertical-align:top;margin-bottom:6px" width="220" /> <img alt="Integration" src="1.2.7/screenshots/gallery/5_options_integration.png" style="vertical-align:top;margin-bottom:6px" width="220" /> <img alt="Advanced Options" src="1.2.7/screenshots/gallery/6_options_advanced.png" style="vertical-align:top;margin-bottom:6px" width="220" /></p>
 <hr />
 <h2 id="firmware-compilation-instructions">Firmware Compilation Instructions</h2>
 <p><strong><u>NOTE</u>:</strong> Modern AI coding agents such as <strong>Codex</strong> or <strong>Claude Code</strong> can manage firmware build tools, compile and upload firmware, and make code changes on your behalf given high-level instructions. If you prefer to compile or modify the code manually, follow the VS Code workflow below.</p>
@@ -186,19 +194,20 @@
 <p>OpenGarage supports OTA (over-the-air) firmware updates through its web interface. Firmware updates must be performed on your local network; they are not available remotely via OTC.</p>
 <p>Open your OpenGarage's homepage and click <strong>Firmware Update</strong> at the bottom.</p>
 <h3 id="one-click-firmware-update">One-Click Firmware Update</h3>
-<p>One-click update is available from <strong>firmware 1.2.6</strong>. Your browser needs Internet access to download the release. If you are running an older firmware, use the Manual Firmware Update method below for the first upgrade.</p>
+<p>One-click update is available from <strong>firmware 1.2.6</strong>. Your browser needs Internet access to download the release. If you are running an older firmware, use <a href="#manual-firmware-update">Manual Firmware Update</a> below for the first upgrade.</p>
 <ol>
 <li>Enter your <strong>Device Key</strong> on the update page.</li>
 <li>Under <strong>One-Click Firmware Update</strong>, select a firmware release. Click <strong>Release Notes</strong> to read about its changes.</li>
 <li>Click <strong>Install Update</strong> and confirm. The browser downloads and checks the firmware, then uploads it to OpenGarage.</li>
 <li>Wait for the success message and automatic restart, then use <strong>Back to OpenGarage</strong>.</li>
 </ol>
-<h3 id="manual-firmware-upload">Manual Firmware Upload</h3>
-<p>If one-click update is unavailable or does not work, use Manual Firmware Upload.</p>
+<h3 id="manual-firmware-update">Manual Firmware Update</h3>
+<p>If one-click update is unavailable or does not work, update manually.</p>
 <ol>
 <li><a href="#list-of-opengarage-firmwares">Download a firmware file</a> (e.g. <code>og_x.x.x.bin</code>, where <code>x.x.x</code> is the firmware version).</li>
 <li>On the Firmware Update page, enter your <strong>Device Key</strong> and select the downloaded <code>.bin</code> file.<ul>
 <li><em>If your OpenGarage is in WiFi AP (Access Point) mode, the firmware update page is available at <code>http://192.168.4.1/update</code>.</em></li>
+<li><em>On firmware 1.2.7 or later, a new or factory-reset device must have a device key first: fill in the WiFi setup page, including the device key, and click</em> <strong>Submit</strong>.</li>
 </ul>
 </li>
 <li>Click <strong>Upload Firmware</strong> (or <strong>Submit</strong> on older firmware).</li>
@@ -209,7 +218,7 @@
 <li><strong>Firmware Corruption</strong>: If the firmware upload fails and the device no longer boots, you'll need to re-flash the firmware using a <a href="https://opensprinkler.com/product/usb-programmer/">USB-serial programmer</a>.</li>
 <li><strong>Flash Memory Requirement</strong>: Early OpenGarage units (v1.0, v1.1, v1.2, made before 2018) have only 2MB of flash memory. These cannot be upgraded to firmware 1.2.0 or later, which require 4MB. All newer versions (v1.3 and above) include 4MB flash and support the latest firmware.</li>
 <li><strong>Checking Flash Size</strong>: If you are unsure how much flash memory is available on your OpenGarage, you can first update to firmware 1.1.3. After the update, open a browser and go to <code>http://&lt;your_og_ip&gt;/db</code>. This will display a JSON string. Look for the <code>flash_size</code> value: if it's <code>4194304</code>, you have 4MB of flash and can upgrade. If it is <code>2097152</code>, your device is not upgradeable to firmware 1.2.0 and beyond.</li>
-<li><strong>Factory Reset Warning</strong>: Upgrading from an early firmware to version 1.2.0 will <strong>erase all settings</strong> due to changes in the flash memory layout. Be sure to write down your configuration before proceeding.</li>
+<li><strong>Factory Reset Warning</strong>: Upgrading from firmware older than 1.2.0 to version 1.2.0 or later will <strong>erase all settings</strong> due to changes in the flash memory layout. Be sure to write down your configuration before proceeding.</li>
 </ul>
 <hr />
 <h3 id="list-of-opengarage-firmwares">List of OpenGarage Firmwares</h3>
@@ -224,7 +233,12 @@
 </thead>
 <tbody>
 <tr>
-<td style="text-align: left;"><a href="assets/bins/og_1.2.6.bin"><strong><code>1.2.6.bin</code></strong></a></td>
+<td style="text-align: left;"><a href="assets/bins/og_1.2.7.bin"><strong><code>1.2.7.bin</code></strong></a></td>
+<td style="text-align: left;"><a href="assets/bins/og_1.2.7.bin.sha256">Checksum</a></td>
+<td style="text-align: left;">[<a href="1.2.7/manual/">Manual</a>], [<a href="1.2.7/api/">API</a>]</td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="assets/bins/og_1.2.6.bin"><code>1.2.6.bin</code></a></td>
 <td style="text-align: left;"><a href="assets/bins/og_1.2.6.bin.sha256">Checksum</a></td>
 <td style="text-align: left;">[<a href="1.2.6/manual/">Manual</a>], [<a href="1.2.6/api/">API</a>]</td>
 </tr>
@@ -310,7 +324,7 @@
 </tr>
 </tbody>
 </table>
-<p><br>To verify a downloaded firmware, save its <code>.bin</code> and checksum files in the same folder, then run <code>sha256sum -c og_1.2.6.bin.sha256</code> (or substitute the version you downloaded).</p>
+<p><br>To verify a downloaded firmware, save its <code>.bin</code> and checksum files in the same folder, then run <code>sha256sum -c og_1.2.7.bin.sha256</code> (or substitute the version you downloaded).</p>
 <hr />
               
             </div>
@@ -364,5 +378,5 @@
 
 <!--
 MkDocs version : 1.5.3
-Build Date UTC : 2026-11-07 02:46:47.775474+00:00
+Build Date UTC : 2026-12-11 18:38:09.013667+00:00
 -->

@@ -56,7 +56,14 @@
     </ul>
                 </li>
               </ul>
-              <p class="caption"><span class="caption-text">Firmware v1.2.6 <span class="nav-new-badge" aria-label="New">NEW</span></span></p>
+              <p class="caption"><span class="caption-text">Firmware v1.2.7 <span class="nav-new-badge" aria-label="New">NEW</span></span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../1.2.7/manual/">User Manual</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../1.2.7/api/">API Reference</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Firmware v1.2.6</span></p>
               <ul>
                   <li class="toctree-l1"><a class="reference internal" href="../1.2.6/manual/">User Manual</a>
                   </li>
@@ -145,7 +152,7 @@ No. OpenThings Cloud (OTC) access for OpenGarage is free.</p>
 <ul>
 <li><a href="../manual/">User Manual</a></li>
 <li><a href="../api/">API Reference</a></li>
-<li><a href="https://openthings.freshdesk.com/support/solutions/articles/5000717106-video-introduction-to-opengarage">Video Tutorials</a></li>
+<li><a href="https://opensprinkler.com/support-articles/opengarage-video-guides/">Video Guides</a></li>
 <li><a href="https://github.com/opengarage">GitHub Repository</a></li>
 </ul>
 <hr />
@@ -178,7 +185,7 @@ Firmware can be updated through the <a href="../#firmware-update-instructions">b
 No. OpenGarage preserves your WiFi credentials, settings, and logs during a normal firmware update. Upgrading from an old firmware (prior to 1.2.0) to the latest is an exception because the flash layout changed; see the <a href="https://opengarage.github.io/OpenGarage-Firmware/#troubleshooting">firmware update warning</a>.</p>
 <p><strong>Q: How can I integrate it with Home Assistant or other smart platforms?</strong>
 <br>
-Home Assistant has a built-in OpenGarage integration for the stock firmware over your local network. For a more complete set of Home Assistant entities, including Security+ light and remote lock controls on compatible hardware, consider the alternative <a href="https://github.com/OpenGarage/OpenGarage-ESPHome">ESPHome-based firmware</a>. Stock firmware also supports MQTT, IFTTT and the <a href="../api/">HTTP API</a>.</p>
+Home Assistant has a built-in OpenGarage integration for the stock firmware over your local network. For a more complete set of Home Assistant entities, including Security+ light and remote lock controls on compatible hardware, consider the alternative <a href="https://github.com/OpenGarage/OpenGarage-ESPHome">ESPHome-based firmware</a>. For Apple Home, the alternative <a href="https://github.com/OpenGarage/OpenGarage-HomeKit">HomeKit-based firmware</a> adds OpenGarage directly to the Home app; remote access and notifications need an Apple home hub. Stock firmware also supports MQTT, IFTTT and the <a href="../api/">HTTP API</a>.</p>
 <p><strong>Q: What is the main difference between hardware v2.2 and v2.3+?</strong>
 <br>
 v2.3+ can communicate directly with Security+ 2.0 and 1.0 systems (by LiftMaster, Chamberlain, and Craftsman brands). This allows for detailed status reporting (e.g., <em>opening</em>, <em>closing</em>, <em>stopped</em>) and control of the opener's light and lock. It additionally uses the built-in distance sensor to detect and report vehicle presence.</p>
@@ -193,7 +200,7 @@ We have a <a href="https://opensprinkler.com/introducing-opengarage-2-3/">detail
 <li><strong>Router compatibility checklist:</strong><ul>
 <li><strong>2.4 GHz only:</strong> The controller's ESP8266 chip is compatible with 2.4 GHz only. Make sure your router has 2.4 GHz enabled and uses a different SSID than 5 GHz.</li>
 <li><strong>Security:</strong> Use <strong>WPA2-PSK (AES)</strong> or WPA2/WPA mixed. <strong>Avoid WPA3-only</strong> and <strong>Enterprise</strong>.</li>
-<li><strong>Radio mode:</strong> Set 2.4 GHz to Wi-Fi mode to <strong>b/g/n (no ax)</strong>.</li>
+<li><strong>Radio mode:</strong> Set 2.4 GHz Wi-Fi mode to <strong>b/g/n (no ax)</strong>.</li>
 <li><strong>Channeling:</strong> <strong>20 MHz</strong> width; prefer channels <strong>1/6/11</strong>.</li>
 <li><strong>Band steering:</strong> <strong>Disable</strong> band steering / Smart Connect.</li>
 <li><strong>PMF/802.11w</strong> (if applicable): Set to <strong>Optional (not Required)</strong>.</li>
@@ -204,6 +211,7 @@ We have a <a href="https://opensprinkler.com/introducing-opengarage-2-3/">detail
 </li>
 <li><strong>Additional troubleshooting:</strong> If problems persist, there may be an ad-hoc compatibility issue between ESP8266 and your router. Try:<ul>
 <li>A different WiFi network (e.g. your phone's 2.4 GHz hotspot) to see if it works.</li>
+<li>Turn on <strong>WiFi compatibility mode (802.11g)</strong> in <strong>Options</strong> → <strong>Advanced</strong> (firmware 1.2.7 and later), if the device can connect but has trouble staying connected.</li>
 <li>Look up your router model + <code>ESP8266</code> for known issues and fixes. For example, if your router is Asus BE7200, search (or use generative AI) <code>ESP8266 issues Asus BE7200</code>.</li>
 </ul>
 </li>
@@ -217,7 +225,7 @@ Blynk support was removed in <strong>firmware 1.2.6</strong>, and the OpenThings
           </div><footer>
     <div class="rst-footer-buttons" role="navigation" aria-label="Footer Navigation">
         <a href=".." class="btn btn-neutral float-left" title="Home"><span class="icon icon-circle-arrow-left"></span> Previous</a>
-        <a href="../1.2.6/manual/" class="btn btn-neutral float-right" title="User Manual">Next <span class="icon icon-circle-arrow-right"></span></a>
+        <a href="../1.2.7/manual/" class="btn btn-neutral float-right" title="User Manual">Next <span class="icon icon-circle-arrow-right"></span></a>
     </div>
 
   <hr/>
@@ -247,7 +255,7 @@ Blynk support was removed in <strong>firmware 1.2.6</strong>, and the OpenThings
       <span><a href=".." style="color: #fcfcfc">&laquo; Previous</a></span>
     
     
-      <span><a href="../1.2.6/manual/" style="color: #fcfcfc">Next &raquo;</a></span>
+      <span><a href="../1.2.7/manual/" style="color: #fcfcfc">Next &raquo;</a></span>
     
   </span>
 </div>
