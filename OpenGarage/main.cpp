@@ -714,8 +714,40 @@ bool verify_device_key(const OTF::Request &req) {
 	return device_key_matches(req.getQueryParameter("dkey"));
 }
 
+// Parameters of one request: from its application/x-www-form-urlencoded body if form is set,
+// otherwise from the URL query. Both are decoded with the same rules (form_params.h).
+struct RequestParams {
+	const OTF::Request &request;
+	const og_form::Form *form;
+	char *getQueryParameter(const char *key) const {
+		return form ? form->get(key) : request.getQueryParameter(key);
+	}
+};
+
+bool verify_device_key(const RequestParams &params) {
+	return device_key_matches(params.getQueryParameter("dkey"));
+}
+
+// Parses a form body; a malformed one is refused, never ignored in favor of the URL.
+static bool parse_form_body(const OTF::Request &req, OTF::Response &res, og_form::Form &form) {
+	if(!req.getBodyLength()) return true;
+	switch (form.parse(req.getBody(), req.getBodyLength())) {
+		case og_form::Form::OK: return true;
+		case og_form::Form::TOO_MANY: otf_send_result(res, HTML_DATA_OUTOFBOUND, "body: too many fields"); return false;
+		case og_form::Form::NO_MEMORY: otf_send_result(res, HTML_NOT_PERMITTED, "body: not enough memory"); return false;
+		default: otf_send_result(res, HTML_DATA_FORMATERROR, "body"); return false;
+	}
+}
+// Commands (/cc, /clearlog, /resetall, /ad) take all their parameters from the body if it
+// carries the device key, otherwise all from the URL as before 1.2.7. The two never mix.
+static RequestParams command_params(const OTF::Request &req, const og_form::Form &form) {
+	return RequestParams{req, form.get("dkey") ? &form : nullptr};
+}
+
 void on_reset_all(const OTF::Request &req, OTF::Response &res){
-	if(!verify_device_key(req)) {
+	og_form::Form form;
+	if(!parse_form_body(req, res, form)) return;
+	if(!verify_device_key(command_params(req, form))) {
 		otf_send_result(res, HTML_UNAUTHORIZED, nullptr);
 		return;
 	}
@@ -758,7 +790,9 @@ void on_regenerate_secplus2_id(const OTF::Request &req, OTF::Response &res) {
 }
 
 void on_clear_log(const OTF::Request &req, OTF::Response &res) {
-	if(!verify_device_key(req)) {
+	og_form::Form form;
+	if(!parse_form_body(req, res, form)) return;
+	if(!verify_device_key(command_params(req, form))) {
 		otf_send_result(res, HTML_UNAUTHORIZED, nullptr);
 		return;
 	}
@@ -850,7 +884,9 @@ static bool auto_detect_busy();
 // Security+ 2.0 probing can move a Security+ 1.0 door. Only first-use AP
 // detection is keyless; established units require their existing key in every mode.
 void on_auto_detect(const OTF::Request &req, OTF::Response &res) {
-	if (og.config_locked || ((curr_mode != OG_MOD_AP || og.options[OPTION_KSET].ival) && !verify_device_key(req))) {
+	og_form::Form form;
+	if(!parse_form_body(req, res, form)) return;
+	if (og.config_locked || ((curr_mode != OG_MOD_AP || og.options[OPTION_KSET].ival) && !verify_device_key(command_params(req, form)))) {
 		otf_send_result(res, HTML_UNAUTHORIZED, nullptr);
 		return;
 	}
@@ -981,7 +1017,7 @@ void performLockAction(uint8_t action) {
 			break;
 	}
 }
-void sta_change_controller_main(const OTF::Request &req, OTF::Response &res) {
+void sta_change_controller_main(const RequestParams &req, OTF::Response &res) {
 	if(curr_mode == OG_MOD_AP) return;
 
 	if(!verify_device_key(req)) {
@@ -1033,25 +1069,14 @@ void sta_change_controller_main(const OTF::Request &req, OTF::Response &res) {
 }
 
 void on_sta_change_controller(const OTF::Request &req, OTF::Response &res) {
-	sta_change_controller_main(req, res);
+	og_form::Form form;
+	if(!parse_form_body(req, res, form)) return;
+	sta_change_controller_main(command_params(req, form), res);
 }
 
-// Parameters of one /co request. GET (and any method other than POST, as before) reads the URL
-// query; POST reads only its application/x-www-form-urlencoded body, which has no request-line
-// limit and keeps secrets out of URLs. Both are decoded with the same rules (form_params.h).
-struct OptionParams {
-	const OTF::Request &request;
-	const og_form::Form *form;
-	char *getQueryParameter(const char *key) const {
-		return form ? form->get(key) : request.getQueryParameter(key);
-	}
-};
-
-bool verify_device_key(const OptionParams &params) {
-	return device_key_matches(params.getQueryParameter("dkey"));
-}
-
-void sta_change_options_main(const OptionParams &req, OTF::Response &res) {
+// /co: GET (and any method other than POST, as before) reads the URL query; POST reads only its
+// form body, which has no request-line limit.
+void sta_change_options_main(const RequestParams &req, OTF::Response &res) {
 	if(curr_mode == OG_MOD_AP) return;
 
 	if(!verify_device_key(req)) {
@@ -1303,19 +1328,14 @@ void sta_change_options_main(const OptionParams &req, OTF::Response &res) {
 }
 
 void on_sta_change_options(const OTF::Request &req, OTF::Response &res) {
-	sta_change_options_main(OptionParams{req, nullptr}, res);
+	sta_change_options_main(RequestParams{req, nullptr}, res);
 }
 
 void on_sta_change_options_post(const OTF::Request &req, OTF::Response &res) {
 	if(curr_mode == OG_MOD_AP) return;
 	og_form::Form form;
-	switch (form.parse(req.getBody(), req.getBodyLength())) {
-		case og_form::Form::OK: break;
-		case og_form::Form::TOO_MANY: otf_send_result(res, HTML_DATA_OUTOFBOUND, "body: too many fields"); return;
-		case og_form::Form::NO_MEMORY: otf_send_result(res, HTML_NOT_PERMITTED, "body: not enough memory"); return;
-		default: otf_send_result(res, HTML_DATA_FORMATERROR, "body"); return;
-	}
-	sta_change_options_main(OptionParams{req, &form}, res);
+	if(!parse_form_body(req, res, form)) return;
+	sta_change_options_main(RequestParams{req, &form}, res);
 }
 
 void sta_options_fill_json(String& json) {

@@ -35,8 +35,8 @@ namespace OTF { struct Request {
 }; }
 ''' + grab(r'^static bool device_key_matches\(.*?^\}') + '\n' \
     + grab(r'^bool verify_device_key\(const OTF::Request &req\) \{.*?^\}') + '\n' \
-    + grab(r'^struct OptionParams \{.*?^\};') + '\n' \
-    + grab(r'^bool verify_device_key\(const OptionParams &params\) \{.*?^\}') + r'''
+    + grab(r'^struct RequestParams \{.*?^\};') + '\n' \
+    + grab(r'^bool verify_device_key\(const RequestParams &params\) \{.*?^\}') + r'''
 int main() {
   og.options[OPTION_DKEY].sval = "s3cret";
   for (bool cloud : {false, true}) {
@@ -49,10 +49,10 @@ int main() {
     assert(body_right.parse("dkey=s3cret&name=x", 18) == og_form::Form::OK);
     assert(body_wrong.parse("dkey=nope", 9) == og_form::Form::OK);
     assert(body_none.parse("name=x", 6) == og_form::Form::OK);
-    assert(verify_device_key(OptionParams{none, &body_right}));
-    assert(!verify_device_key(OptionParams{right, &body_wrong}));
-    assert(!verify_device_key(OptionParams{right, &body_none}));
-    assert(verify_device_key(OptionParams{right, nullptr}) && !verify_device_key(OptionParams{wrong, nullptr}));
+    assert(verify_device_key(RequestParams{none, &body_right}));
+    assert(!verify_device_key(RequestParams{right, &body_wrong}));
+    assert(!verify_device_key(RequestParams{right, &body_none}));
+    assert(verify_device_key(RequestParams{right, nullptr}) && !verify_device_key(RequestParams{wrong, nullptr}));
   }
   og.config_locked=true;assert(!device_key_matches("s3cret"));og.config_locked=false;
   // An empty stored key never matches a missing one.
@@ -78,19 +78,24 @@ bool setup_room(uint32_t){return true;}
 #include <string>
 #include <map>
 #include <vector>
+#include "OpenGarage/form_params.h"
 struct String : std::string { using std::string::string; String(int v) : std::string(std::to_string(v)) {}
   const char *c_str() const { return std::string::c_str(); } };
 String operator+(const char *a, const String &b) { String r(a); r.append(b); return r; }
 String operator+(const String &a, const char *b) { String r = a; r.append(b); return r; }
 struct Opt { String sval; int ival = 0; };
-struct { bool config_locked=false; Opt options[3]; } og;
-enum { OPTION_DKEY = 0, OPTION_SECV = 1, OPTION_KSET = 2 };
+struct Og { bool config_locked=false; Opt options[4]; int state=0;
+  void log_reset(); bool options_reset(); bool options_save(); } og;
+enum { OPTION_DKEY = 0, OPTION_SECV = 1, OPTION_KSET = 2, OPTION_MOD = 3 };
+enum { HTML_DATA_OUTOFBOUND = 17, HTML_DATA_FORMATERROR = 18, HTML_SUCCESS = 1, HTML_UPLOAD_FAILED = 64, OG_STATE_RESET = 9, ACTION_TOGGLE = 0, ACTION_CLOSE = 1, ACTION_OPEN = 2 };
+
 enum { OG_MOD_AP = 0xA9, OG_MOD_STA = 0x2A };
 enum { HTML_UNAUTHORIZED = 2, DOOR_STATUS_UNKNOWN = 3, PIN_RELAY = 15, LOW = 0, OUTPUT = 1 };
 int curr_mode = OG_MOD_STA, secplus_door_status = 0;
 std::vector<std::string> calls;
 namespace OTF { struct Request {
-  std::map<std::string, std::string> q;
+  std::map<std::string, std::string> q; std::string body;
+  const char *getBody() const { return body.data(); } size_t getBodyLength() const { return body.size(); }
   bool isCloudRequest() const { return false; }
   char *getQueryParameter(const char *k) const { auto it = q.find(k); return it == q.end() ? nullptr : const_cast<char *>(it->second.c_str()); }
 }; struct Response {}; }
@@ -110,8 +115,23 @@ const char *result_item = "";
 int result = -1; std::string json;
 void otf_send_result(OTF::Response &, int code, const char *item) { result = code; result_item = item ? item : ""; }
 void otf_send_json(OTF::Response &, const String &j) { json = j; }
+void Og::log_reset() { calls.push_back("clearlog"); }
+bool Og::options_reset() { calls.push_back("reset"); return true; }
+bool Og::options_save() { calls.push_back("save"); return true; }
+void performDoorAction(uint8_t a) { calls.push_back("door" + std::to_string(a)); }
+void performLightAction(uint8_t) { calls.push_back("light"); }
+void performLockAction(uint8_t) { calls.push_back("lock"); }
+void restart_in(uint32_t) { calls.push_back("restart"); }
 """ + grab(r'^static bool device_key_matches\(.*?^\}') + '\n' \
     + grab(r'^bool verify_device_key\(const OTF::Request &req\) \{.*?^\}') + '\n' \
+    + grab(r'^struct RequestParams \{.*?^\};') + '\n' \
+    + grab(r'^bool verify_device_key\(const RequestParams &params\) \{.*?^\}') + '\n' \
+    + grab(r'^static bool parse_form_body\(.*?^\}') + '\n' \
+    + grab(r'^static RequestParams command_params\(.*?^\}') + '\n' \
+    + grab(r'^void on_clear_log\(.*?^\}') + '\n' \
+    + grab(r'^void on_reset_all\(.*?^\}') + '\n' \
+    + grab(r'^void sta_change_controller_main\(.*?^\}') + '\n' \
+    + grab(r'^void on_sta_change_controller\(.*?^\}') + '\n' \
     + grab(r'^static void restart_configured_protocol\(\) \{.*?^\}') + '\n' \
     + grab(r'^void on_auto_detect\(const OTF::Request &req, OTF::Response &res\) \{.*?^\}') + r"""
 static std::string run(int mode, int secv, const char *key) {
@@ -159,6 +179,39 @@ int main() {
   busy = true;
   assert(run(OG_MOD_STA, 2, nullptr).empty() && result == HTML_UNAUTHORIZED);
   busy = false;
+  // Commands by POST: parameters come from the body only when it carries the key, never mixed.
+  curr_mode = OG_MOD_STA;
+  auto send = [](void (*handler)(const OTF::Request &, OTF::Response &), std::map<std::string, std::string> q, std::string body) {
+    calls.clear(); result = -1; OTF::Request req; req.q = q; req.body = body; OTF::Response res; handler(req, res);
+    std::string out; for (auto &c : calls) out += c + " "; return out;
+  };
+  struct { void (*handler)(const OTF::Request &, OTF::Response &); std::string params, expected; } commands[] = {
+    {on_clear_log, "", "clearlog "}, {on_reset_all, "", "reset "},
+    {on_sta_change_controller, "click=1&", "door0 "}, {on_sta_change_controller, "close=1&", "door1 "},
+    {on_sta_change_controller, "open=1&", "door2 "}, {on_sta_change_controller, "light=toggle&", "light "},
+    {on_sta_change_controller, "lock=toggle&", "lock "}, {on_sta_change_controller, "reboot=1&", "restart "},
+    {on_sta_change_controller, "apmode=1&", "save restart "}};
+  for (auto &c : commands) {
+    assert(send(c.handler, {}, c.params + "dkey=s3cret") == c.expected && result == HTML_SUCCESS);  // exactly one action
+    for (std::string bad : {"dkey=nope", "dkey=", "dkey", ""})
+      assert(send(c.handler, {}, c.params + bad).empty() && result == HTML_UNAUTHORIZED);
+    assert(send(c.handler, {{"dkey", "s3cret"}, {"click", "1"}}, c.params + "dkey=nope").empty() && result == HTML_UNAUTHORIZED);
+    std::string key = c.params; std::map<std::string, std::string> url{{"dkey", "s3cret"}};
+    if (!key.empty()) url[key.substr(0, key.find('='))] = key.substr(key.find('=') + 1, key.size() - key.find('=') - 2);
+    for (std::string ignored : {"", "{}", "note=hello"})  // as before 1.2.7
+      assert(send(c.handler, url, ignored) == c.expected && result == HTML_SUCCESS);
+    // A malformed body is refused even if the URL alone would be valid, as for /co.
+    for (std::string bad : {std::string("dkey=%zz"), std::string("dkey=s3cret%00"), std::string("a=1\0b", 5), std::string("bad=%")})
+      for (auto &q : {url, std::map<std::string, std::string>{}})
+        assert(send(c.handler, q, bad).empty() && result == HTML_DATA_FORMATERROR && strcmp(result_item, "body") == 0);
+    assert(send(c.handler, url, std::string(128, '&')).empty() && result == HTML_DATA_OUTOFBOUND);
+  }
+  assert(send(on_sta_change_controller, {{"click", "1"}}, "dkey=s3cret").empty() && result == HTML_NOT_PERMITTED);
+  assert(send(on_sta_change_controller, {{"dkey", "s3cret"}}, "click=1").empty() && result == HTML_NOT_PERMITTED);
+  og.options[OPTION_SECV].ival = 0;
+  assert(send(on_auto_detect, {}, "dkey=s3cret").find("detect ") == 0);
+  assert(send(on_auto_detect, {{"dkey", "s3cret"}}, "dkey=nope").empty() && result == HTML_UNAUTHORIZED);
+  assert(send(on_auto_detect, {{"dkey", "s3cret"}}, "bad=%zz").empty() && result == HTML_DATA_FORMATERROR);
   // Any mode other than setup (AP) requires the key.
   assert(run(0x55, 2, nullptr).empty() && result == HTML_UNAUTHORIZED);
 }
@@ -170,7 +223,8 @@ with tempfile.TemporaryDirectory(prefix='og-auto-detect-') as tmp:
                     '-o', str(Path(tmp) / 'test')], check=True)
     subprocess.run([str(Path(tmp) / 'test')], check=True)
 html = (root / 'OpenGarage/html/sta_ui.html').read_text()
-assert "fetch('ad?dkey=' + encodeURIComponent(saveDeviceKey(okey))" in html
+assert "fetch('ad', {method: 'POST'" in html and "'dkey=' + encodeURIComponent(saveDeviceKey(okey))" in html
+assert not re.search(r"'(?:cc|clearlog|resetall|ad)\?", html)  # no device key in a URL
 assert re.search(r"btn_autodetect'\).addEventListener[\s\S]{0,120}if \(!okey\.value\)", html)
 assert 'data.result === 2' in html and 'data.result === 48' in html
 busy_fn = grab(r'^static bool auto_detect_busy\(\) \{.*?^\}')
