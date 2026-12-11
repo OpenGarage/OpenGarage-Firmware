@@ -79,6 +79,7 @@ If one-click update is unavailable or does not work, update manually.
 1. [Download a firmware file](#list-of-opengarage-firmwares) (e.g. `og_x.x.x.bin`, where `x.x.x` is the firmware version).
 2. On the Firmware Update page, enter your **Device Key** and select the downloaded `.bin` file.
     * *If your OpenGarage is in WiFi AP (Access Point) mode, the firmware update page is available at `http://192.168.4.1/update`.*
+    * *On firmware 1.2.7 or later, a new or factory-reset device must have a device key first: fill in the WiFi setup page, including the device key, and click* **Submit**.
 3. Click **Upload Firmware** (or **Submit** on older firmware).
 4. Wait for completion and the device to restart. After upgrading from older firmware, reload the page to avoid using cached older pages.
 
