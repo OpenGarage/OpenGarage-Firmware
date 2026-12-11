@@ -1,8 +1,7 @@
 ## Firmware 1.2.7 API Reference
 
 ### 1. Overview
-* Commands that control the device or change its settings require the device key, usually as `dkey=xxx`. <span class="hl">This now applies over OTC as well.</span>
-* <span class="hl">Commands that make changes accept both GET and POST</span>, unless their section says otherwise. With GET, parameters go in the URL. With POST, send them all, including `dkey`, as a URL-encoded form in the request body. For `/cc`, `/clearlog`, `/resetall` and `/ad`, a POST with no `dkey` in its body still uses the URL parameters, so existing scripts keep working. For example: `curl -d 'dkey=xxx&click=1' http://devip/cc`.
+* Commands that control the device or change its settings require the device key, usually as `dkey=xxx`.
 * In the following, `devip` refers to the device's numeric IP address or its hostname, e.g. `mygarage.local`. For most commands, parameters are optional and the order of parameters does not matter.
 * API replies normally use JSON, for example: `{"result":1}`. Some errors return an HTTP error code instead. Below is the list of API result codes:
 
@@ -25,22 +24,24 @@ Some error replies include an `item` field naming the rejected parameter or expl
 
 #### What's New in This Firmware (1.2.7)
 
-* <strong>Secure cloud connection.</strong> OTC can now use an encrypted connection (secure WebSocket). Devices upgraded from earlier firmware keep the plain connection, while new and factory-reset devices default to secure. The new <strong>Disable Secure WS</strong> option (<code>nossl</code>) controls this. See <a href="#10-cloud-connection">Cloud Connection</a>.
-* <strong>First-use setup requires a user-set device key.</strong> New and factory-reset devices no longer run on the default key. Existing keys keep working after an upgrade. See <a href="#15-setup-apis">Setup APIs</a>.
-* <strong>The device key is now required over OTC.</strong> The OTC token alone no longer allows door control, changing settings, clearing the log or factory reset. Reading status, options and logs still needs no device key.
-* <strong>Self-contained web interface.</strong> All web interface files are now built into the firmware, so it no longer needs to load jQuery Mobile from the Internet. See <a href="#16-built-in-web-interface">Built-in Web Interface</a>.
-* <strong>Security+ detection requires the device key.</strong> The exception is first-use setup. See <a href="#14-detect-security-protocol-ad">Detect Security+ Protocol</a>.
-* <strong>Commands accept POST as well as GET.</strong> POST keeps the device key out of the URL and avoids URL length limits.
-* <strong>WiFi compatibility mode.</strong> A new option (<code>wfg</code>) switches WiFi to 802.11g, for routers that have trouble with 802.11n.
-* <strong>More diagnostics.</strong> <code>/db?verbose=1</code> now reports crash history, storage, WiFi and secure cloud status.
-* <strong>Security+ 2.0 saves its rolling code across restarts</strong> and keeps the existing client ID.
+* **Secure cloud connection.** The device can now connect to OTC using secure WebSocket. Devices upgraded from earlier firmware keep plain WebSocket, while new and factory-reset devices default to secure WebSocket. The new **Disable Secure WS** option (`nossl`) controls this. See [Cloud Connection](#10-cloud-connection).
+* **First-use setup requires a user-set device key.** New and factory-reset devices no longer run on the default key. Existing keys keep working after an upgrade. See [Setup APIs](#15-setup-apis).
+* **The device key is now required over OTC.** The OTC token alone no longer allows door control, changing settings, clearing the log or factory reset. Reading status, options and logs still needs no device key.
+* **Self-contained web interface.** All web interface files are now built into the firmware, so it no longer needs to load jQuery Mobile from the Internet. See [Built-in Web Interface](#16-built-in-web-interface).
+* **Security+ detection requires the device key.** The exception is first-use setup. See [Detect Security+ Protocol](#14-detect-security-protocol-ad).
+* **Commands accept POST as well as GET.** This applies to commands that change settings or trigger actions. With POST, send the parameters, including `dkey`, as a URL-encoded form in the request body. This keeps the device key out of the URL.
+* **WiFi compatibility mode.** A new option (`wfg`) switches WiFi to 802.11g, for routers that have trouble with 802.11n.
+* **More diagnostics.** `/db?verbose=1` now reports crash history, storage, WiFi and secure WebSocket status.
+* **Security+ 2.0 saves its rolling code across restarts** and keeps the existing client ID.
 
 <span class="hl">In the rest of this document, a green highlight or a green bar on the left marks what is new or changed in firmware 1.2.7.</span>
 
 ---
 
 ### 2. Get Controller Variables `/jc`
-**Usage**: `http://devip/jc`
+**Usage** (GET): `http://devip/jc`
+
+<div class="fit-names" markdown="1">
 
 |Variable |Explanation |
 |:--------|:---------- |
@@ -54,8 +55,8 @@ Some error replies include an `item` field naming the rejected parameter or expl
 |`mac`    |MAC address|
 |`cid`    |WiFi chip ID|
 |`rssi`   |WiFi signal strength (dBm)|
-|`temp`   |temperature reading (Celsius), only if T/H sensor is enabled|
-|`humid`  |humidity reading (relative percentage), only if T/H sensor is enabled|
+|`temp`   |Temperature reading (Celsius), only if T/H sensor is enabled|
+|`humid`  |Humidity reading (relative percentage), only if T/H sensor is enabled|
 |`secv`   |Security+ version (`2:v2.0; 1:v1.0; 0:None`)|
 |`has_swrx`|Support for software RX (required for native support of Security+ 2.0/1.0)|
 |`light`  |Light status (`0:off; 1:on`)|
@@ -70,27 +71,29 @@ Some error replies include an `item` field naming the rejected parameter or expl
 |<code>command_status</code>|Command progress/outcome description (Security+ 1.0 only).|
 |<code>recovery_status</code>|Communication recovery description (Security+ 2.0 only).|
 |<code>control_fault</code>|1 if control is disabled after a possible command failure, otherwise 0 (Security+ 2.0 only).|
-| <code>cld</code> | Cloud option (<code>0:none; 1:retired Blynk (inactive); 2:OTC</code>) |
-| <code>clds</code> | Cloud connection status (present only when <code>cld &gt; 0</code>); retired Blynk reports 0. For OTC: <code>0:not enabled; 1:unable to connect (displayed as connecting); 2:disconnected; 3:connected</code> |
-| <span class="hl"><code>cloud_secure</code></span> | 1 if secure OTC is in use, otherwise 0 |
-| <span class="hl"><code>cloud_tls_state</code></span> | Secure OTC state (<code>0:off; 1:ready; 2:insufficient memory; 3:waiting for time; 4:connecting; 5:connected; 6:failed</code>) |
+| <code>cld</code> | Cloud connection (<code>0:none; 2:OTC</code>) |
+| <code>clds</code> | OTC connection status, present only when <code>cld=2</code> (<code>0:not enabled; 1:unable to connect (displayed as connecting); 2:disconnected; 3:connected</code>) |
+| <span class="hl"><code>cloud_secure</code></span> | 1 if OTC uses secure WebSocket, otherwise 0 |
+| <span class="hl"><code>cloud_tls_state</code></span> | Secure WebSocket state (<code>0:off; 1:ready; 2:insufficient memory; 3:waiting for time; 4:connecting; 5:connected; 6:failed</code>) |
 | <span class="hl"><code>time_valid</code></span> | 1 if the device clock is synchronized, otherwise 0 |
 | <span class="hl"><code>ui</code></span> | Version ID of the built-in web interface |
-| <span class="hl"><code>secplus2_counter_fault</code></span> | 1 if Security+ 2.0 cannot safely send rolling codes (otherwise not present) |
+| <span class="hl"><code>secplus2_counter_<wbr>fault</code></span> | 1 if Security+ 2.0 cannot safely send rolling codes (otherwise not present) |
 
-<br>Security+ fields are present only when the corresponding protocol is selected. When status becomes stale, <code>door</code> reports `5` (`unknown`), while light, lock and obstruction keep their last known values, so check the <code>_valid</code> fields first.
+</div>
+
+Security+ fields are present only when the corresponding protocol is selected. When status becomes stale, <code>door</code> reports `5` (`unknown`), while light, lock and obstruction keep their last known values, so check the <code>_valid</code> fields first.
 
 ---
 
 ### 3. Change Controller Variables `/cc`
 
-**Usage** (<span class="hl">GET or POST</span>): `http://devip/cc?dkey=xxx&click=1`
+**Usage** (GET or POST): `http://devip/cc?dkey=xxx&click=1`
 
 Send one action per request; supported parameters are listed below. Result `1` means the request was accepted, not that the door has moved.
 
 |Parameters |Meaning |
 |:----------|:---------- |
-| <span class="hl"><code>dkey</code></span> | Device key, required both locally and over OTC |
+|`dkey`     |Device key, required <span class="hl">both locally and over OTC</span>|
 |`click`    |Toggle door|
 |`close`    |Trigger door close action|
 |`open`     |Trigger door open action|
@@ -99,7 +102,7 @@ Send one action per request; supported parameters are listed below. Result `1` m
 |`light`    |Toggle light. Supported only for Security+ 2.0/1.0. The only accepted value currently is `toggle`.|
 |`lock`     |Toggle remote lock. Supported only for Security+ 2.0/1.0. The only accepted value currently is `toggle`.|
 
-<br>In dry-contact and Security+ 1.0 modes, `open` and `close` issue a toggle when the requested direction is valid for the reported door state. Only Security+ 2.0 sends directional Open and Close commands.
+In dry-contact and Security+ 1.0 modes, `open` and `close` issue a toggle when the requested direction is valid for the reported door state. Only Security+ 2.0 sends directional Open and Close commands.
 
 **Examples:**
 
@@ -111,7 +114,7 @@ Send one action per request; supported parameters are listed below. Result `1` m
 ---
 
 ### 4. Get Options `/jo`
-**Usage**: `http://devip/jo`
+**Usage** (GET): `http://devip/jo`
 
 <u>Underlined</u> values indicate factory default values.
 
@@ -122,7 +125,7 @@ Send one action per request; supported parameters are listed below. Result `1` m
 | `mod` | Saved WiFi mode (read-only here): `169` AP, `42` station |
 | `bas` | Status LED blink limit in status-read cycles (`0`: unlimited; maximum `99`) |
 | `secv` | Security+ version (`0:None; 1:1.0; 2:2.0`); native Security+ requires v2.3+ hardware |
-|<code>pem</code>|Security+ 1.0 panel emulation (<code>0:Auto</code>, default; <code>1:Disable</code>). Only configurable on v2.3+ hardware with Security+ 1.0 selected.|
+|<code>pem</code>|Security+ 1.0 panel emulation (<code><u>0:Auto</u>; 1:Disable</code>). Only configurable on v2.3+ hardware with Security+ 1.0 selected.|
 |<code>s2id</code>|Security+ 2.0 client ID in hexadecimal (read-only)|
 | `sn1` | Distance sensor (`sn1`) mounting type (<code><u>0:ceiling mount</u>; 1:side mount</code>)|
 | `sn2` | Switch sensor (`sn2`) type (<code><u>0:none</u>; 1:normally closed; 2:normally open</code>) |
@@ -149,7 +152,7 @@ Send one action per request; supported parameters are listed below. Result `1` m
 | `dvip`,<br>`gwip`,<br>`subn`,<br>`dns1` | Customizing device IP, gateway IP, subnet mask, and DNS IP in static IP mode. Effective only when `usi=1`|
 | `name` | Device name (default is `My OpenGarage`) |
 | <code>iftt_set</code> | 1 if an IFTTT key is stored, otherwise 0 (the key itself is not returned) |
-| <code>wfr</code> | WiFi AP selection: <code>1</code> Automatic (default), <code>0</code> Off. Off retains automatic reconnection without AP selection or roaming. |
+| <code>wfr</code> | WiFi AP selection (<code>0:off; <u>1:automatic</u></code>). When off, the device still reconnects automatically, but does not select or roam between access points. |
 | `ssid` | SSID of the WiFi network this device is connected to |
 | `mqen` | MQTT enable (<code><u>0:disabled</u>; 1:enabled</code>). Note: this option preserves other mqtt option values when temporarily disabling MQTT. |
 | `mqtt` | MQTT server url (IP or domain name both allowed) |
@@ -164,8 +167,8 @@ Send one action per request; supported parameters are listed below. Result `1` m
 | <code>apwd_set</code> | 1 if an email app password is stored, otherwise 0 (the password itself is not returned) |
 | `recp` | Recipient email (for receiving notification, may or may not be the same as the sender) |
 | `ntp1` | Custom NTP server (optional; reboot to apply) |
-| `host` | Custom Host name (used for the mDNS feature). For example, if `host=my_og`, you can access the device via its mDNS name `my_og.local/`) |
-| <a id="jo_cld"></a><code>cld</code> | Cloud connection type (<code><u>0:none</u>; 2:OTC; legacy 1 is inactive</code>) |
+| `host` | Custom Host name (used for the mDNS feature). For example, if `host=my_og`, you can access the device via its mDNS name `my_og.local` |
+| <code>cld</code> | Cloud connection (<code><u>0:none</u>; 2:OTC</code>) |
 | <code>auth_set</code> | 1 if an OTC token is stored, otherwise 0 (the token itself is not returned) |
 | <span class="hl"><code>otcm</code></span> | OTC server (<code><u>0:default</u>; 1:custom</code>). See [Cloud Connection](#10-cloud-connection). |
 | <span class="hl"><code>bdmn</code></span> | Custom OTC server name, used only if <code>otcm=1</code> |
@@ -179,7 +182,7 @@ Send one action per request; supported parameters are listed below. Result `1` m
 
 ### 5. Change Options `/co`
 
-**Usage** (<span class="hl">GET or POST</span>): `http://devip/co?dkey=xxx&opn=opv`
+**Usage** (GET or POST): `http://devip/co?dkey=xxx&opn=opv`
 
 * `opn` is an option name from the table above, and `opv` is its new value. Read-only options, `ssid` and `s2id` cannot be changed here. To change `s2id`, see [Regenerate Sec+ 2.0 Client ID](#12-regenerate-sec-20-client-id).
 * To change the device key, provide both `nkey` (new key) and `ckey` (confirm key). <span class="hl">A new key must have 10–64 printable ASCII characters, with no leading or trailing spaces.</span>
@@ -195,8 +198,8 @@ Send one action per request; supported parameters are listed below. Result `1` m
 <br>**Examples:**
 
 * <span class="hl"><code>devip/co?dkey=xxx&nkey=MyGarageKey123&ckey=MyGarageKey123</code></span>: change the device key
+* <span class="hl"><code>devip/co?dkey=xxx&cld=2&auth=OT0123456789abcdef0123456789abcd&otcm=0&nossl=0</code></span>: turn on OTC using secure WebSocket and the default server (use your own token, then reboot)
 * `devip/co?dkey=xxx&dth=75`: set the door distance threshold to `75cm`
-* <span class="hl"><code>devip/co?dkey=xxx&cld=2&auth=OT0123456789abcdef0123456789abcd&otcm=0&nossl=0</code></span>: turn on secure OTC with the default server (use your own token, then reboot)
 * `devip/co?dkey=xxx&htp=8081&riv=2`: set the HTTP port to `8081` and the status check interval to `2` seconds
 * `devip/co?dkey=xxx&ati=5&ato=3`: notify and auto-close if the door is left open for more than `5` minutes
 
@@ -205,7 +208,7 @@ Automation rule A works without WiFi. Rule B needs the device clock to be synchr
 ---
 
 ### 6. Get Logs `/jl`
-**Usage**: `http://devip/jl`
+**Usage** (GET): `http://devip/jl`
 
 | Variable | Explanation |
 |:---------|:------------|
@@ -222,7 +225,7 @@ Automation rule A works without WiFi. Rule B needs the device clock to be synchr
 
 ### 7. Clear Logs `/clearlog`
 
-**Usage** (<span class="hl">GET or POST</span>): `http://devip/clearlog?dkey=xxx`
+**Usage** (GET or POST): `http://devip/clearlog?dkey=xxx`
 
 Clears the entire log data.
 
@@ -230,13 +233,13 @@ Clears the entire log data.
 
 ### 8. Factory Reset `/resetall`
 
-**Usage** (<span class="hl">GET or POST</span>): `http://devip/resetall?dkey=xxx`
+**Usage** (GET or POST): `http://devip/resetall?dkey=xxx`
 
 Resets the controller back to factory default settings. WiFi will be restored to AP (Access Point) mode.
 
 <span class="hl">After the reset, first-use setup requires setting a new device key.</span>
 
-Factory reset also generates a new Security+ 2.0 client ID on the next setup. Reboot, OTA update and WiFi-only reset preserve the identity.
+Factory reset also generates a new Security+ 2.0 client ID on the next setup. Reboot, firmware update and WiFi-only reset preserve the client ID.
 
 ---
 
@@ -245,7 +248,7 @@ Factory reset also generates a new Security+ 2.0 client ID on the next setup. Re
 To use MQTT features:
 
 * Enable MQTT (set `mqen=1`) and provide server parameters (server url `mqtt`, port `mqpt`, user name `mqur` and password `mqpw` if using authentication).
-* You may define a custom MQTT topic (`mqtp`). If left empty, the device name will be used as the topic. In the example below, the topic is referred to as `OGTOPIC`.
+* You may define a custom MQTT topic (`mqtp`). If left empty, the device name will be used as the topic. In the table below, the topic is referred to as `OGTOPIC`.
 * Topics use the configured prefix exactly: `OGTOPIC/OUT/JSON` has no leading slash unless the prefix itself starts with one.
 * To disable MQTT, set `mqen=0`, which preserves the other values, allowing you to easily switch between enabling and disabling MQTT without the loss of other parameters.
 
@@ -256,7 +259,7 @@ To use MQTT features:
 |`OGTOPIC/OUT/STATE` | Published every 15 seconds to report the current state, including `OPEN`, `CLOSED`, `STOPPED`. |
 |`OGTOPIC/OUT/JSON`  | Published on door-state events and periodically (approximately every 15 seconds), with the same controller variables as [`/jc`](#2-get-controller-variables-jc). |
 
-<br>**Subscribed Message**:
+**Subscribed Message**:
 
 Publish commands with the MQTT <code>retain</code> flag off. Retained commands stored on your broker are ignored.
 
@@ -274,25 +277,23 @@ The `open` and `close` payloads have the same mode-dependent behavior as the [HT
 
 ### 10. Cloud Connection
 
-The cloud connection type is defined by the [`cld` option](#jo_cld). OTC is the only supported cloud service. Local HTTP and MQTT remain available without cloud.
+Cloud connection is provided by OpenThings Cloud (OTC), which is based on the [OpenThings Framework (OTF) proxy](https://github.com/openthingsio). To turn it on, set `cld=2` and provide an OTC token (`auth`). See [Remote Access with OTC](../guides/remote-access-otc.md) for how to create a token and set up the device. Local access and MQTT do not require a cloud connection.
 
-#### OTC (OpenThings Token)
+<span class="hl">The device connects to OTC using either secure or plain WebSocket:</span>
 
-OTC is based on our own [OpenThingsFramework (OTF) proxy](https://github.com/openthingsio). For token creation and device setup, see [Remote Access with OTC](../guides/remote-access-otc.md).
-
-| Server mode | Secure (`nossl=0`) | Plain (`nossl=1`) |
+| Server mode | Secure WebSocket (`nossl=0`) | Plain WebSocket (`nossl=1`) |
 |:------------|:-------------------|:-----------------|
 | <span class="hl">Default (<code>otcm=0</code>)</span> | <code>ws.openthings.io:443</code> | <code>ws.cloud.openthings.io:80</code> |
-| <span class="hl">Custom (<code>otcm=1</code>)</span> | Configured <code>bdmn:bprt</code>, encrypted | Configured <code>bdmn:bprt</code>, unencrypted |
+| <span class="hl">Custom (<code>otcm=1</code>)</span> | Configured <code>bdmn:bprt</code>, secure | Configured <code>bdmn:bprt</code>, plain |
 
 <div class="changed" markdown="1">
 
-* **Default values:** devices upgraded from earlier firmware keep the plain connection. New and factory-reset devices use the secure connection.
-* **Time:** the secure connection requires the device to get the current time from an NTP server after each reboot.
-* **Custom servers:** a secure custom server must support TLS 1.2 and have a certificate from a public authority that the firmware recognizes. Self-signed certificates are not supported.
-* **No fallback:** if the secure connection fails, the device does not switch to plain by itself.
-
-Reboot after changing these options. API clients should set both `otcm` and `nossl` explicitly.
+* **Default values:** devices upgraded from earlier firmware keep plain WebSocket. New and factory-reset devices use secure WebSocket by default.
+* **Time:** secure WebSocket requires the device to get the current time from an NTP server after each reboot.
+* **Custom servers:** to use secure WebSocket, a custom server must support TLS 1.2 and have a certificate from a public authority that the firmware recognizes. Self-signed certificates are **not** supported.
+* **No fallback:** if secure WebSocket fails to connect, the device does not switch to plain WebSocket by itself.
+* **Email notifications:** when using secure WebSocket with email notifications enabled, the device briefly disconnects from the cloud while sending an email, to free up memory, then reconnects. When using plain WebSocket, sending an email does not interrupt the cloud connection.
+* **Changing options:** reboot after changing these options. API clients should set both `otcm` and `nossl` explicitly.
 
 </div>
 
@@ -307,7 +308,7 @@ Once connected, you can use the same **OpenGarage API** (this document) via the 
 
 ### 11. Debug `/db`
 
-**Usage:** `http://devip/db`
+**Usage** (GET): `http://devip/db`
 
 Returns compact debug information. AP mode returns only `dist`, `fwv` and `has_swrx`; station mode returns the other fields below instead of `dist`.
 
@@ -334,7 +335,7 @@ Returns compact debug information. AP mode returns only `dist`, `fwv` and `has_s
 
 ### 12. Regenerate Sec+ 2.0 Client ID
 
-**Method:** `POST /s2id_gen`
+**Usage** (POST): `http://devip/s2id_gen`
 
 Send the current device key as the **raw UTF-8 request body**, not a URL parameter or JSON object.
 
@@ -348,7 +349,7 @@ Security+ 2.0 must be selected, and the device must be idle. The device saves a 
 
 ### 13. Firmware Upload
 
-**Method:** `POST http://devip:8080/update` (local network only, not available over OTC)
+**Usage** (POST): `http://devip:8080/update` (local network only, not available over OTC)
 
 Send the `.bin` file (uncompressed, at most 1,044,464 bytes) as a multipart form field named `file`. Send the device key in the header `X-OG-Device-Key: hex:<encoded-key>`, where `<encoded-key>` is the key's UTF-8 bytes in lowercase hexadecimal.
 
@@ -414,6 +415,6 @@ Setup WiFi turns off after 30 minutes. To turn it back on, hold the button for a
 
 ### 16. Built-in Web Interface
 
-In station mode, `/`, `/vo` and `/vl` open the Home, Options and Log views of the web interface. All three return the same self-contained page, which uses the APIs above to get its data. Browsers can cache the page; when the `ui` value in `/jc` changes, reload it.
+The web interface is now self-contained: all its files are served by the controller. It no longer depends on jQuery Mobile (JQM), which earlier firmware loaded from the Internet.
 
 </div>

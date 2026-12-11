@@ -86,6 +86,21 @@ table td {
 .changed > :last-child {
   margin-bottom: 0;
 }
+/* Leave a gap below every table; ignore a <br> added after one for the same purpose. */
+.rst-content table {
+  margin-bottom: 24px;
+}
+.rst-content table + p > br:first-child {
+  display: none;
+}
+/* Parameter table: first column only as wide as needed; long names wrap at <wbr>. */
+.fit-names table th:first-child,
+.fit-names table td:first-child {
+  width: 1%;
+}
+.fit-names td:first-child code {
+  white-space: normal;
+}
 .rst-content .hl code {
   background-color: transparent;
 }
